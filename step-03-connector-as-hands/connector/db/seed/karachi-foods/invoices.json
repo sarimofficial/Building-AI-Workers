@@ -1,0 +1,169 @@
+[
+  {
+    "invoiceNumber": "IRM-1187",
+    "supplierId": "S-101",
+    "poNumber": "KF-2001",
+    "invoiceDate": "2026-11-27",
+    "lines": [
+      { "sku": "RICE-25", "description": "Basmati rice, 25 kg bag", "quantity": 80, "unitPrice": 7200 }
+    ],
+    "total": 576000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "POT-3301",
+    "supplierId": "S-102",
+    "poNumber": "KF-2002",
+    "invoiceDate": "2026-11-28",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 50, "unitPrice": 12200 }
+    ],
+    "total": 610000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "CP-0764",
+    "supplierId": "S-103",
+    "poNumber": "KF-2003",
+    "invoiceDate": "2026-11-28",
+    "lines": [
+      { "sku": "BOX-M", "description": "Printed box, medium, pack of 100", "quantity": 30, "unitPrice": 2400 },
+      { "sku": "TAPE-2", "description": "Packing tape, 2 inch, carton", "quantity": 10, "unitPrice": 1800 }
+    ],
+    "total": 90000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "SSH-219",
+    "supplierId": "S-104",
+    "poNumber": "KF-2004",
+    "invoiceDate": "2026-11-30",
+    "lines": [
+      { "sku": "CHILI-1", "description": "Red chilli powder, 1 kg, carton of 12", "quantity": 25, "unitPrice": 9600 }
+    ],
+    "total": 240000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "MSD-5510",
+    "supplierId": "S-105",
+    "poNumber": "KF-2005",
+    "invoiceDate": "2026-12-01",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 100, "unitPrice": 6900 }
+    ],
+    "total": 690000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "IRM-1203",
+    "supplierId": "S-101",
+    "poNumber": "KF-2006",
+    "invoiceDate": "2026-12-04",
+    "lines": [
+      { "sku": "RICE-25", "description": "Basmati rice, 25 kg bag", "quantity": 120, "unitPrice": 7200 }
+    ],
+    "total": 864000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "POT-3318",
+    "supplierId": "S-102",
+    "poNumber": "KF-2007",
+    "invoiceDate": "2026-12-05",
+    "lines": [
+      { "sku": "GHEE-1", "description": "Banaspati ghee, 1 kg, carton of 12", "quantity": 40, "unitPrice": 6300 }
+    ],
+    "total": 252000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "SSH-226",
+    "supplierId": "S-104",
+    "poNumber": "KF-2008",
+    "invoiceDate": "2026-12-05",
+    "lines": [
+      { "sku": "TURM-1", "description": "Turmeric powder, 1 kg, carton of 12", "quantity": 20, "unitPrice": 8400 },
+      { "sku": "CUMIN-1", "description": "Cumin seed, 1 kg, carton of 12", "quantity": 15, "unitPrice": 15600 }
+    ],
+    "total": 402000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "CP-0779",
+    "supplierId": "S-103",
+    "poNumber": "KF-2009",
+    "invoiceDate": "2026-12-08",
+    "lines": [
+      { "sku": "BAG-10", "description": "Printed bag, 10 kg, bundle of 500", "quantity": 12, "unitPrice": 12550 }
+    ],
+    "total": 150600,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "MSD-5533",
+    "supplierId": "S-105",
+    "poNumber": "KF-2010",
+    "invoiceDate": "2026-12-08",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 60, "unitPrice": 6900 }
+    ],
+    "total": 414000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "MSD-5547",
+    "supplierId": "S-105",
+    "poNumber": "KF-2005",
+    "invoiceDate": "2026-12-09",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 100, "unitPrice": 6900 }
+    ],
+    "total": 690000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "IRM-1219",
+    "supplierId": "S-101",
+    "poNumber": "KF-2011",
+    "invoiceDate": "2026-12-10",
+    "lines": [
+      { "sku": "RICE-BR", "description": "Broken rice, 50 kg bag", "quantity": 50, "unitPrice": 6100 }
+    ],
+    "total": 305000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "SSH-234",
+    "supplierId": "S-104",
+    "poNumber": "KF-2012",
+    "invoiceDate": "2026-12-11",
+    "lines": [
+      { "sku": "SALT-1", "description": "Iodised salt, 1 kg, carton of 20", "quantity": 70, "unitPrice": 900 }
+    ],
+    "total": 63000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "POT-3340",
+    "supplierId": "S-102",
+    "poNumber": "KF-2013",
+    "invoiceDate": "2026-12-11",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 30, "unitPrice": 11600 }
+    ],
+    "total": 348000,
+    "notes": ""
+  },
+  {
+    "invoiceNumber": "WAPSI-41",
+    "supplierId": "S-104",
+    "poNumber": null,
+    "invoiceDate": "2026-12-12",
+    "lines": [
+      { "sku": null, "description": "Lal mirch powder, 1 kg, carton of 12 - wapsi, 2 carton geelay", "quantity": 2, "unitPrice": 9600 }
+    ],
+    "total": 19200,
+    "notes": "WAPSI PARCHI. Hamare bill SSH-219 mein se yeh raqam kam kar dein. Naya bill nahi hai."
+  }
+]

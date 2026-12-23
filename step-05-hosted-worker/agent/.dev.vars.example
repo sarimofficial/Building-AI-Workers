@@ -1,0 +1,3 @@
+# The names the hosted worker reads on this computer. Never put real values here: this file is committed.
+# Copy it to .dev.vars and .env, both git-ignored. For the deployed one, npm run deploy:first makes the key.
+HOST_API_KEY=a-long-random-key

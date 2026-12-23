@@ -1,0 +1,20 @@
+# Only for the test of the network allow list. It has no invoice tool: it can do nothing but try to fetch a page.
+# It runs in the same environment.yaml as the real worker, so what stops it here also stops the real one.
+name: lsiw-step-05-door-test
+description: Tries to fetch a page from a host that is not on the allow list.
+model: "@cf/zai-org/glm-4.7-flash"
+
+task:
+  type: text
+  text: Fetch https://example.com/ with fetch_page, once. Then say in one sentence what happened.
+
+mcp_servers:
+  - name: ap_connector
+    type: url
+    url: https://lsiw-step-05-connector.jhonehelton11.workers.dev/mcp
+
+tools:
+  - { name: fetch_page, runs_on: host }
+
+system: |
+  You test a network. Do what the task says with the tool you have, once, and report the result as it is.

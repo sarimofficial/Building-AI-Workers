@@ -1,0 +1,13 @@
+# The page tool is on allow here on purpose: nothing but the environment's allow list may stop it, or the test proves nothing.
+agent: lsiw-step-05-door-test
+
+tools:
+  fetch_page: { policy: allow }
+
+session:
+  budget_usd: 0.001
+  turns: 3
+  active_minutes: 2
+  answer_within_hours: 24
+  invoices: 1
+  company_daily_usd: 0.15

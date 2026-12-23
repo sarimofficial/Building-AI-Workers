@@ -150,4 +150,4 @@ Taken on 23 December 2026 with the practice-questions skill: Claude asked one qu
 - What was hard, and how I got past it: Sab se mushkil bills ki checking aur AI ke decisions ko verify karna tha. Maine connector ke data aur human approval ke zariye decisions check kiye.
 - What I will learn next on my own: Main khud Agent SDK ke hooks aur tracing ko deeply samajhna chahta hoon. Is ke liye ek chota project banaunga jisme audit logging aur approval workflow implement karunga.
 
-Defence video: not recorded yet
+Defence video: https://youtu.be/NaxqHj1zayQ

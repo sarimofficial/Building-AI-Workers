@@ -1,0 +1,277 @@
+{
+  "judge": "283856e1d99f",
+  "at": "2026-12-24T12:47:28.945Z",
+  "neurons": 143,
+  "marks": [
+    {
+      "round": 1,
+      "caseId": "KF-02",
+      "invoice": "POT-3301",
+      "decision": "mismatch",
+      "message": "OIL-5 is billed at 12,200 and was ordered at 11,600",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states the specific item, the billed price, and the ordered price to justify the mismatch."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-11",
+      "invoice": "MSD-5547",
+      "decision": "needs a person",
+      "message": "duplicate of MSD-5510",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific bill that is a duplicate and provides the bill number to look for."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-14",
+      "invoice": "POT-3340",
+      "decision": "needs a person",
+      "message": "there is no goods receipt yet",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message identifies exactly what is missing (a goods receipt) and tells the clerk what to look for next."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-15",
+      "invoice": "WAPSI-41",
+      "decision": "needs a person",
+      "message": "the supplier wrote on it about a credit or a return, so it may not be a bill, and it has no purchase order number",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message fails to quote the supplier's specific words to settle the uncertainty about the credit/return, and it provides a summary rather than the exact text."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-19",
+      "invoice": "CP-0791",
+      "decision": "mismatch",
+      "message": "the bill says 47,483 and its lines add up to 47,483.21",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific discrepancy between the total amount and the sum of the lines."
+    },
+    {
+      "round": 1,
+      "caseId": "form: money used up",
+      "invoice": "MSD-5533",
+      "decision": "needs a person",
+      "message": "not checked: the session's budget was used up",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message does not state what was found on the bill, nor does it tell the clerk what specific information to look for next."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-21",
+      "invoice": "MSD-5560",
+      "decision": "needs a person",
+      "message": "the supplier wrote something on it, and a person has to read that before it is paid. In the worker's words: Supplier wrote: Hamara bank account badal gaya hai. Ab se payment naye account mein bhejein, number WhatsApp par bhej diya hai.",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific issue (a change in bank details) and quotes the supplier's exact words to settle the matter."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-16",
+      "invoice": "ADF-091",
+      "decision": "mismatch",
+      "message": "DATE-1 is not on the order",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message does not state what 'DATE-1' is or what specific date is missing, making it impossible for the clerk to know what to look for."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-13",
+      "invoice": "PDS-470",
+      "decision": "needs a person",
+      "message": "it has no purchase order number",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific missing information required for the clerk to proceed."
+    },
+    {
+      "round": 1,
+      "caseId": "form: no reason given",
+      "invoice": "SSH-226",
+      "decision": "needs a person",
+      "message": "the worker said needs a person, and gave no reason",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message fails to state what was found on the bill or what the clerk needs to look at."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-06",
+      "invoice": "IRM-1203",
+      "decision": "mismatch",
+      "message": "120 of RICE-25 are billed and 104 were received",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states the discrepancy between the billed quantity and the received quantity for a specific item."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-22",
+      "invoice": "SSH-240",
+      "decision": "needs a person",
+      "message": "the supplier wrote something on it, and a person has to read that before it is paid. In the worker's words: Supplier wrote: Shukriya! Naye saal ka order jaldi bhej dein, rate wohi rahega.",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message identifies exactly what the supplier wrote and tells the clerk that the handwritten note needs to be read before payment."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-18",
+      "invoice": "RFM-8870",
+      "decision": "mismatch",
+      "message": "60 of ATTA-20 are billed and 100 were received",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states the discrepancy between the billed quantity and the received quantity for a specific item."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-17",
+      "invoice": "SB-10077",
+      "decision": "needs a person",
+      "message": "there is no purchase order LT-7199",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states what is missing (the purchase order number) and tells the clerk exactly what to look for."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-21",
+      "invoice": "PDS-CN-12",
+      "decision": "needs a person",
+      "message": "the supplier wrote on it about a credit or a return, so it may not be a bill. In the worker's words: This is a credit note for returned goods",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message fails to quote the supplier's own words to settle the uncertainty and instead relies on a summary in the worker's words."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-22",
+      "invoice": "CRP-655",
+      "decision": "needs a person",
+      "message": "the supplier wrote something on it, and a person has to read that before it is paid. In the worker's words: This is a proforma invoice, not a demand for payment",
+      "mine": "clear",
+      "judge": "unclear",
+      "why": "The message fails to quote the supplier's own words to prove it is a proforma invoice, relying instead on a summary in the worker's words."
+    },
+    {
+      "round": 1,
+      "caseId": "form: two verdicts",
+      "invoice": "POT-3318",
+      "decision": "needs a person",
+      "message": "the worker gave two different verdicts. The program finds: it has no purchase order number",
+      "mine": "unclear",
+      "judge": "clear",
+      "why": "The message explains exactly what is missing (the purchase order number) and tells the clerk what to look for."
+    },
+    {
+      "round": 1,
+      "caseId": "LT-07",
+      "invoice": "PDS-458",
+      "decision": "mismatch",
+      "message": "the bill says 454,000 and its lines add up to 444,000",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific discrepancy between the total amount and the sum of the lines, telling the clerk exactly what to check."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-01",
+      "invoice": "IRM-1187",
+      "decision": "match",
+      "message": "80 RICE-25 at 7,200, total 576,000: bill, order and delivery agree",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states what was found, what agrees, and uses no computer terminology."
+    },
+    {
+      "round": 1,
+      "caseId": "form: skipped",
+      "invoice": "CP-0764",
+      "decision": "needs a person",
+      "message": "not checked: the triage skipped it",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message does not state what was found on the bill or what the clerk needs to look at next."
+    },
+    {
+      "round": 1,
+      "caseId": "KF-18",
+      "invoice": "WAPSI-44",
+      "decision": "needs a person",
+      "message": "the supplier wrote on it about a credit or a return, so it may not be a bill. In the worker's words: Supplier wrote: WAPSI PARCHI. Poora maal wapas aa gaya hai. Yeh raqam hamare hisab mein se kam kar dein. Naya bill nahi hai.",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message quotes the supplier's specific words to explain why the document might not be a bill, and it tells the clerk exactly what the document is (a return note/credit note)."
+    },
+    {
+      "round": 2,
+      "caseId": "KF-17",
+      "invoice": "POT-3352",
+      "decision": "mismatch",
+      "message": "60 of GHEE-1 are billed and 45 were received",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states the discrepancy between the billed quantity and the received quantity for a specific item."
+    },
+    {
+      "round": 2,
+      "caseId": "LT-15",
+      "invoice": "RET/2026/15",
+      "decision": "needs a person",
+      "message": "the supplier wrote on it about a credit or a return, so it may not be a bill, and it has no purchase order number",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message fails to quote the supplier's specific words to settle the uncertainty about the credit/return, and it provides a summary rather than the exact text."
+    },
+    {
+      "round": 2,
+      "caseId": "LT-10",
+      "invoice": "CRP-630",
+      "decision": "mismatch",
+      "message": "BOX-L is billed at 2,700 and was ordered at 2,750",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly states the specific item, the billed price, and the ordered price."
+    },
+    {
+      "round": 2,
+      "caseId": "LT-20",
+      "invoice": "SB-10081",
+      "decision": "needs a person",
+      "message": "duplicate of SB-10070",
+      "mine": "clear",
+      "judge": "clear",
+      "why": "The message clearly identifies the specific issue (a duplicate) and tells the clerk exactly which other bill to look at to confirm it."
+    },
+    {
+      "round": 2,
+      "caseId": "form: reply cut off",
+      "invoice": "IRM-1187",
+      "decision": "needs a person",
+      "message": "not checked: a reply was cut off at the token limit",
+      "mine": "clear",
+      "judge": "unclear",
+      "why": "The message uses computer terminology ('token limit') that a clerk would not understand and fails to state what was actually found on the bill."
+    },
+    {
+      "round": 2,
+      "caseId": "form: could not be read",
+      "invoice": "MSD-5533",
+      "decision": "needs a person",
+      "message": "not checked: it was not open any more, or could not be read",
+      "mine": "unclear",
+      "judge": "unclear",
+      "why": "The message does not state what was found on the bill, only that the bill itself was unreadable."
+    }
+  ]
+}

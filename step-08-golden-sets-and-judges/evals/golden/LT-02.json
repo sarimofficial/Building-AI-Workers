@@ -1,0 +1,41 @@
+{
+  "id": "LT-02",
+  "company": "lahore-traders",
+  "about": "A normal bill. The return memo RET/2026/15 names it.",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": {
+    "poNumber": "LT-7002",
+    "orderDate": "2026-11-23",
+    "lines": [
+      { "sku": "MILKP-1", "description": "Milk powder, 1 kg, carton of 12", "quantity": 35, "unitPrice": 21600 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-902",
+      "receivedDate": "2026-11-26",
+      "lines": [
+        { "sku": "MILKP-1", "quantityReceived": 35 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "PDS-441",
+    "poNumber": "LT-7002",
+    "invoiceDate": "2026-11-27",
+    "lines": [
+      { "sku": "MILKP-1", "description": "Milk powder, 1 kg, carton of 12", "quantity": 35, "unitPrice": 21600 }
+    ],
+    "total": 756000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 756000
+  }
+}

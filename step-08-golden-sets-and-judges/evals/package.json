@@ -1,0 +1,26 @@
+{
+  "name": "lsiw-step-08-evals",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "eval": "node cli/eval.ts",
+    "holdout": "node cli/holdout.ts",
+    "holdout:page": "node cli/holdout-page.ts",
+    "judge": "node cli/judge.ts",
+    "record": "node cli/record.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

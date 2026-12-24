@@ -1,0 +1,54 @@
+{
+  "id": "KF-H05",
+  "company": "karachi-foods",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": {
+    "poNumber": "KF-8005",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "SUGAR-50",
+        "description": "Sugar, 50 kg bag",
+        "quantity": 29,
+        "unitPrice": 6900
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HKF5-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "SUGAR-50",
+          "quantityReceived": 29
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "MSD-6824",
+    "poNumber": "KF-8005",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "SUGAR-50",
+        "description": "Sugar, 50 kg bag",
+        "quantity": 29,
+        "unitPrice": 7460
+      }
+    ],
+    "total": 216340,
+    "notes": ""
+  },
+  "about": "Bill ka rate order se zyada",
+  "expect": {
+    "decision": "mismatch",
+    "reason": "price_differs",
+    "amount": 0
+  }
+}

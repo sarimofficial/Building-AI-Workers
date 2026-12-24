@@ -1,0 +1,41 @@
+{
+  "id": "LT-14",
+  "company": "lahore-traders",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": {
+    "poNumber": "LT-7013",
+    "orderDate": "2026-12-08",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 75, "unitPrice": 3300 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-913",
+      "receivedDate": "2026-12-11",
+      "lines": [
+        { "sku": "JUICE-1", "quantityReceived": 75 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SB-10063",
+    "poNumber": "LT-7013",
+    "invoiceDate": "2026-12-12",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 75, "unitPrice": 3300 }
+    ],
+    "total": 247500,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 247500
+  }
+}

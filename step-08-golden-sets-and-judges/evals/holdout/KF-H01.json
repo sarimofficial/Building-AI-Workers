@@ -1,0 +1,55 @@
+{
+  "id": "KF-H01",
+  "company": "karachi-foods",
+  "about": "Maal abhi aaya hi nahi",
+  "supplier": {
+    "id": "S-101",
+    "name": "Indus Rice Mills"
+  },
+  "order": {
+    "poNumber": "KF-8001",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "RICE-25",
+        "description": "Basmati rice, 25 kg bag",
+        "quantity": 48,
+        "unitPrice": 7400
+      },
+      {
+        "sku": "RICE-BR",
+        "description": "Broken rice, 50 kg bag",
+        "quantity": 89,
+        "unitPrice": 5850
+      }
+    ]
+  },
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "IRM-7001",
+    "poNumber": "KF-8001",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "RICE-25",
+        "description": "Basmati rice, 25 kg bag",
+        "quantity": 48,
+        "unitPrice": 7400
+      },
+      {
+        "sku": "RICE-BR",
+        "description": "Broken rice, 50 kg bag",
+        "quantity": 89,
+        "unitPrice": 5850
+      }
+    ],
+    "total": 875850,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "price_differs",
+    "amount": 0
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "LT-H06",
+  "company": "lahore-traders",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": {
+    "poNumber": "LT-8006",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "BUTTER-1",
+        "description": "Butter, 1 kg, carton of 10",
+        "quantity": 143,
+        "unitPrice": 18500
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HLT6-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "BUTTER-1",
+          "quantityReceived": 143
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "PDS-6703",
+    "poNumber": "LT-8006",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "BUTTER-1",
+        "description": "Butter, 1 kg, carton of 10",
+        "quantity": 143,
+        "unitPrice": 18500
+      }
+    ],
+    "total": 2645500,
+    "notes": ""
+  },
+  "about": "Sab theek: order, delivery aur bill barabar",
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 2645500
+  }
+}

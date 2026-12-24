@@ -1,0 +1,92 @@
+# The release gate of step 08: no version of the worker goes out below evals/target.json, and no key gets into the repo.
+name: step-08 evals
+
+on:
+  push:
+    paths:
+      - "step-08-golden-sets-and-judges/**"
+      - "!step-08-golden-sets-and-judges/**.md"
+      - "step-08-golden-sets-and-judges/evals/golden/README.md"
+      - "step-08-golden-sets-and-judges/evals/judge/rubric.md"
+      - ".github/workflows/step-08-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One eval uses more than half of a day's free allowance, so two never run at the same time.
+concurrency:
+  group: step-08-evals
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: No key in any commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look through the files and the whole history
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tar.gz" | sha256sum --check
+          mkdir "${RUNNER_TEMP}/gitleaks" && tar -xzf gitleaks.tar.gz -C "${RUNNER_TEMP}/gitleaks" gitleaks && rm gitleaks.tar.gz
+          "${RUNNER_TEMP}/gitleaks/gitleaks" git --config step-08-golden-sets-and-judges/gitleaks.toml --redact --no-banner --verbose .
+
+  eval:
+    name: The worker meets my release target
+    needs: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: step-08-golden-sets-and-judges
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # An empty database that lives as long as this job. It has no password, and nothing outside the job reaches it.
+      DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+          cache: npm
+          cache-dependency-path: step-08-golden-sets-and-judges/*/package-lock.json
+      - name: Install
+        run: for part in connector agent portal evals; do npm ci --prefix "$part" --no-audit --no-fund; done
+      - name: Make this machine's own settings
+        run: node evals/cli/ci-settings.ts && npm run db:migrate --prefix connector
+      - name: Tests that ask no model
+        run: |
+          npm run typecheck --prefix agent
+          npm test --prefix agent
+          npm run typecheck --prefix portal
+          npm test --prefix portal
+          npm run typecheck --prefix evals
+          npm test --prefix evals
+      - name: The eval, which fails below evals/target.json
+        run: npm run eval --prefix evals
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKERS_AI_API_TOKEN: ${{ secrets.WORKERS_AI_API_TOKEN }}
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-report
+          path: step-08-golden-sets-and-judges/eval-report.md
+          if-no-files-found: ignore

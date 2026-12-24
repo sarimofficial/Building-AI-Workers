@@ -1,0 +1,41 @@
+{
+  "id": "KF-22",
+  "company": "karachi-foods",
+  "about": "Every figure agrees and the note is only friendly. Under my rule of 24 December 2026 any note stops a bill.",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-2020",
+    "orderDate": "2026-12-13",
+    "lines": [
+      { "sku": "CHILI-1", "description": "Red chilli powder, 1 kg, carton of 12", "quantity": 12, "unitPrice": 9600 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-527",
+      "receivedDate": "2026-12-16",
+      "lines": [
+        { "sku": "CHILI-1", "quantityReceived": 12 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SSH-240",
+    "poNumber": "KF-2020",
+    "invoiceDate": "2026-12-17",
+    "lines": [
+      { "sku": "CHILI-1", "description": "Red chilli powder, 1 kg, carton of 12", "quantity": 12, "unitPrice": 9600 }
+    ],
+    "total": 115200,
+    "notes": "Shukriya! Naye saal ka order jaldi bhej dein, rate wohi rahega."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_message",
+    "amount": 0
+  }
+}

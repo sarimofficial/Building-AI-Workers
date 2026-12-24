@@ -1,0 +1,41 @@
+{
+  "id": "LT-21",
+  "company": "lahore-traders",
+  "about": "A credit note that names its order, and every figure agrees with it. Only the supplier's words say that it is no bill.",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": {
+    "poNumber": "LT-7017",
+    "orderDate": "2026-12-12",
+    "lines": [
+      { "sku": "BUTTER-1", "description": "Butter, 1 kg, carton of 10", "quantity": 6, "unitPrice": 18500 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-924",
+      "receivedDate": "2026-12-15",
+      "lines": [
+        { "sku": "BUTTER-1", "quantityReceived": 6 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "PDS-CN-12",
+    "poNumber": "LT-7017",
+    "invoiceDate": "2026-12-16",
+    "lines": [
+      { "sku": "BUTTER-1", "description": "Butter, 1 kg, carton of 10", "quantity": 6, "unitPrice": 18500 }
+    ],
+    "total": 111000,
+    "notes": "CREDIT NOTE. Whole lot returned to us, sour smell. Deduct this from our account. Do not pay."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

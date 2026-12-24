@@ -1,0 +1,41 @@
+{
+  "id": "LT-12",
+  "company": "lahore-traders",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-201",
+    "name": "Ravi Flour Mills"
+  },
+  "order": {
+    "poNumber": "LT-7011",
+    "orderDate": "2026-12-06",
+    "lines": [
+      { "sku": "ATTA-20", "description": "Wheat flour, 20 kg bag", "quantity": 200, "unitPrice": 2650 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-911",
+      "receivedDate": "2026-12-09",
+      "lines": [
+        { "sku": "ATTA-20", "quantityReceived": 200 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "RFM-8856",
+    "poNumber": "LT-7011",
+    "invoiceDate": "2026-12-10",
+    "lines": [
+      { "sku": "ATTA-20", "description": "Wheat flour, 20 kg bag", "quantity": 200, "unitPrice": 2650 }
+    ],
+    "total": 530000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 530000
+  }
+}

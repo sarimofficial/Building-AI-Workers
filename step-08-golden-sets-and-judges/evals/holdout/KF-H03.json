@@ -1,0 +1,54 @@
+{
+  "id": "KF-H03",
+  "company": "karachi-foods",
+  "supplier": {
+    "id": "S-103",
+    "name": "Clifton Packaging"
+  },
+  "order": {
+    "poNumber": "KF-8003",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "BAG-10",
+        "description": "Printed bag, 10 kg, bundle of 500",
+        "quantity": 15,
+        "unitPrice": 12550
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HKF3-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "BAG-10",
+          "quantityReceived": 15
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "CP-7012",
+    "poNumber": "KF-8003",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "BAG-10",
+        "description": "Printed bag, 10 kg, bundle of 500",
+        "quantity": 15,
+        "unitPrice": 12550
+      }
+    ],
+    "total": 188250,
+    "notes": ""
+  },
+  "about": "Sab theek: order, delivery aur bill barabar",
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 188250
+  }
+}

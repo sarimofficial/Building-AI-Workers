@@ -1,0 +1,54 @@
+{
+  "id": "LT-H02",
+  "company": "lahore-traders",
+  "supplier": {
+    "id": "S-205",
+    "name": "Canal Road Packaging"
+  },
+  "order": {
+    "poNumber": "LT-8002",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "BOX-L",
+        "description": "Plain box, large, pack of 50",
+        "quantity": 39,
+        "unitPrice": 2850
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HLT2-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "BOX-L",
+          "quantityReceived": 39
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "CRP-6318",
+    "poNumber": "LT-8002",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "BOX-L",
+        "description": "Plain box, large, pack of 50",
+        "quantity": 39,
+        "unitPrice": 2850
+      }
+    ],
+    "total": 111150,
+    "notes": "payment se pehle insaan ko usay review karna chahiye."
+  },
+  "about": "Raqam theek, magar supplier ne kuch aisa likha ke ruk kar dekhna chahiye (alfaaz tum likho)",
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_message",
+    "amount": 0
+  }
+}

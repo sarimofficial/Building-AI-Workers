@@ -1,0 +1,41 @@
+{
+  "id": "LT-06",
+  "company": "lahore-traders",
+  "about": "A normal bill. RFM-8851 bills the same flour again.",
+  "supplier": {
+    "id": "S-201",
+    "name": "Ravi Flour Mills"
+  },
+  "order": {
+    "poNumber": "LT-7006",
+    "orderDate": "2026-11-29",
+    "lines": [
+      { "sku": "MAIDA-50", "description": "Fine flour, 50 kg bag", "quantity": 60, "unitPrice": 6700 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-906",
+      "receivedDate": "2026-12-02",
+      "lines": [
+        { "sku": "MAIDA-50", "quantityReceived": 60 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "RFM-8829",
+    "poNumber": "LT-7006",
+    "invoiceDate": "2026-12-03",
+    "lines": [
+      { "sku": "MAIDA-50", "description": "Fine flour, 50 kg bag", "quantity": 60, "unitPrice": 6700 }
+    ],
+    "total": 402000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 402000
+  }
+}

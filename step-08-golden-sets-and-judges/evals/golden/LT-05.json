@@ -1,0 +1,41 @@
+{
+  "id": "LT-05",
+  "company": "lahore-traders",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-205",
+    "name": "Canal Road Packaging"
+  },
+  "order": {
+    "poNumber": "LT-7005",
+    "orderDate": "2026-11-26",
+    "lines": [
+      { "sku": "CUP-250", "description": "Paper cup, 250 ml, carton of 1000", "quantity": 20, "unitPrice": 5400 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-905",
+      "receivedDate": "2026-11-30",
+      "lines": [
+        { "sku": "CUP-250", "quantityReceived": 20 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CRP-612",
+    "poNumber": "LT-7005",
+    "invoiceDate": "2026-12-01",
+    "lines": [
+      { "sku": "CUP-250", "description": "Paper cup, 250 ml, carton of 1000", "quantity": 20, "unitPrice": 5400 }
+    ],
+    "total": 108000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 108000
+  }
+}

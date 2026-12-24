@@ -1,0 +1,38 @@
+{
+  "id": "LT-H05",
+  "company": "lahore-traders",
+  "supplier": {
+    "id": "S-204",
+    "name": "Anarkali Dry Fruits"
+  },
+  "order": null,
+  "receipts": [],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "ADF-7613",
+    "poNumber": "LT-9601",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "RAISIN-1",
+        "description": "Raisins, 1 kg, carton of 10",
+        "quantity": 16,
+        "unitPrice": 11050
+      },
+      {
+        "sku": "WALN-1",
+        "description": "Walnuts, 1 kg, carton of 10",
+        "quantity": 81,
+        "unitPrice": 27150
+      }
+    ],
+    "total": 2375950,
+    "notes": ""
+  },
+  "about": "Bill par aisa order number jo company mein hai hi nahi",
+  "expect": {
+    "decision": "needs a person",
+    "reason": "order_not_found",
+    "amount": 0
+  }
+}

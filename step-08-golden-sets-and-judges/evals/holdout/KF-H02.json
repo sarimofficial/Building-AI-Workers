@@ -1,0 +1,64 @@
+{
+  "id": "KF-H02",
+  "company": "karachi-foods",
+  "supplier": {
+    "id": "S-102",
+    "name": "Pak Oil Traders"
+  },
+  "order": {
+    "poNumber": "KF-8002",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "GHEE-1",
+        "description": "Banaspati ghee, 1 kg, carton of 12",
+        "quantity": 106,
+        "unitPrice": 6150
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HKF2-1",
+      "receivedDate": "2026-12-16",
+      "lines": [
+        {
+          "sku": "GHEE-1",
+          "quantityReceived": 22
+        }
+      ]
+    },
+    {
+      "receiptNumber": "GR-HKF2-2",
+      "receivedDate": "2026-12-18",
+      "lines": [
+        {
+          "sku": "GHEE-1",
+          "quantityReceived": 84
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "POT-7300",
+    "poNumber": "KF-8002",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "GHEE-1",
+        "description": "Banaspati ghee, 1 kg, carton of 12",
+        "quantity": 106,
+        "unitPrice": 6150
+      }
+    ],
+    "total": 651900,
+    "notes": ""
+  },
+  "about": "Sab theek, magar maal do dafa mein aaya",
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 651900
+  }
+}

@@ -1,0 +1,7 @@
+# The names the portal reads on this computer. Never put real values here: this file is committed.
+# The real file is .dev.vars, which is git-ignored. Two commands write it:
+#   npm run keys:local                       in this folder: the host's key, from ../agent/.dev.vars, and a new webhook key
+#   npm run portal:create                    in ../connector: the portal's own key for signing people in
+HOST_API_KEY=a-long-random-key
+PORTAL_CLIENT_SECRET=a-long-random-key
+WEBHOOK_SIGNING_SECRET=a-long-random-key

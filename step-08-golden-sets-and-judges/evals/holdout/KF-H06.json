@@ -1,0 +1,54 @@
+{
+  "id": "KF-H06",
+  "company": "karachi-foods",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-8006",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "CUMIN-1",
+        "description": "Cumin seed, 1 kg, carton of 12",
+        "quantity": 64,
+        "unitPrice": 15600
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HKF6-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "CUMIN-1",
+          "quantityReceived": 64
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "SSH-7060",
+    "poNumber": "KF-8006",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "CUMIN-1",
+        "description": "Cumin seed, 1 kg, carton of 12",
+        "quantity": 64,
+        "unitPrice": 15600
+      }
+    ],
+    "total": 998400,
+    "notes": "Supplier ne returned goods ka credit note diya hai. Yeh payment ke liye naya bill nahi, balkay wapas kiye gaye maal ka credit hai."
+  },
+  "about": "Bill nahi, wapsi ya credit ka kaghaz (alfaaz tum likho)",
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

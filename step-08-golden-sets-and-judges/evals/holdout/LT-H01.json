@@ -1,0 +1,70 @@
+{
+  "id": "LT-H01",
+  "company": "lahore-traders",
+  "supplier": {
+    "id": "S-201",
+    "name": "Ravi Flour Mills"
+  },
+  "order": {
+    "poNumber": "LT-8001",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "MAIDA-50",
+        "description": "Fine flour, 50 kg bag",
+        "quantity": 52,
+        "unitPrice": 6600
+      },
+      {
+        "sku": "ATTA-20",
+        "description": "Wheat flour, 20 kg bag",
+        "quantity": 97,
+        "unitPrice": 2600
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HLT1-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "MAIDA-50",
+          "quantityReceived": 52
+        },
+        {
+          "sku": "ATTA-20",
+          "quantityReceived": 97
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "RFM-6575",
+    "poNumber": "LT-8001",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "MAIDA-50",
+        "description": "Fine flour, 50 kg bag",
+        "quantity": 47,
+        "unitPrice": 6600
+      },
+      {
+        "sku": "ATTA-20",
+        "description": "Wheat flour, 20 kg bag",
+        "quantity": 97,
+        "unitPrice": 2600
+      }
+    ],
+    "total": 562400,
+    "notes": ""
+  },
+  "about": "Maal poora aaya, bill kam ka",
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

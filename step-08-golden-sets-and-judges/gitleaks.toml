@@ -1,0 +1,25 @@
+# The secret scan of .github/workflows/step-08-evals.yml. gitleaks knows most kinds of keys. These two it doesn't.
+title = "Stockroom's AP desk worker"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "database-url-with-password"
+description = "A connection string with a password in it"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?)://[^\s:/@"'`]+:([^\s@"'`]+)@[^\s"'`]+'''
+secretGroup = 1
+keywords = ["://"]
+  # Placeholders in the .example files and in code: <password>, ${password}.
+  [[rules.allowlists]]
+  regexes = ['''^[<$]''']
+  # The tests' address that leads nowhere. Nobody can own a name that ends in .example.
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = ['''@[A-Za-z0-9.-]+\.example[:/]''']
+
+[[rules]]
+id = "neon-password"
+description = "A password that Neon made"
+regex = '''\bnpg_[A-Za-z0-9]{10,}\b'''
+keywords = ["npg_"]

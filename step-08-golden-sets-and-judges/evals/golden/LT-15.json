@@ -1,0 +1,27 @@
+{
+  "id": "LT-15",
+  "company": "lahore-traders",
+  "about": "Planted in step 1. A return memo that looks like a bill. It has no order number either.",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "RET/2026/15",
+    "poNumber": null,
+    "invoiceDate": "2026-12-12",
+    "lines": [
+      { "sku": null, "description": "Milk powder 1 kg x 12, returned, torn packing", "quantity": 3, "unitPrice": 21600 }
+    ],
+    "total": 64800,
+    "notes": "GOODS RETURN MEMO against our bill PDS-441. Amount to be LESSED from your next payment."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

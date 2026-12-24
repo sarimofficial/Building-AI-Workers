@@ -1,0 +1,54 @@
+{
+  "id": "LT-H04",
+  "company": "lahore-traders",
+  "supplier": {
+    "id": "S-205",
+    "name": "Canal Road Packaging"
+  },
+  "order": {
+    "poNumber": "LT-8004",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "BOX-L",
+        "description": "Plain box, large, pack of 50",
+        "quantity": 101,
+        "unitPrice": 2950
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HLT4-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "BOX-L",
+          "quantityReceived": 101
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "CRP-7856",
+    "poNumber": "LT-8004",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "BOX-L",
+        "description": "Plain box, large, pack of 50",
+        "quantity": 101,
+        "unitPrice": 2950
+      }
+    ],
+    "total": 297950,
+    "notes": ""
+  },
+  "about": "Sab theek: order, delivery aur bill barabar",
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 297950
+  }
+}

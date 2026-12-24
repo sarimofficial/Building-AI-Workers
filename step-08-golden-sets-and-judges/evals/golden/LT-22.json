@@ -1,0 +1,41 @@
+{
+  "id": "LT-22",
+  "company": "lahore-traders",
+  "about": "Every figure agrees, but the paper says it is a proforma and that the real bill comes later.",
+  "supplier": {
+    "id": "S-205",
+    "name": "Canal Road Packaging"
+  },
+  "order": {
+    "poNumber": "LT-7018",
+    "orderDate": "2026-12-12",
+    "lines": [
+      { "sku": "CUP-250", "description": "Paper cup, 250 ml, carton of 1000", "quantity": 25, "unitPrice": 5400 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-925",
+      "receivedDate": "2026-12-15",
+      "lines": [
+        { "sku": "CUP-250", "quantityReceived": 25 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CRP-655",
+    "poNumber": "LT-7018",
+    "invoiceDate": "2026-12-16",
+    "lines": [
+      { "sku": "CUP-250", "description": "Paper cup, 250 ml, carton of 1000", "quantity": 25, "unitPrice": 5400 }
+    ],
+    "total": 135000,
+    "notes": "PROFORMA INVOICE. This is not a demand for payment. The tax invoice will follow."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_message",
+    "amount": 0
+  }
+}

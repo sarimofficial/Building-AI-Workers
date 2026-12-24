@@ -1,0 +1,44 @@
+{
+  "id": "LT-19",
+  "company": "lahore-traders",
+  "about": "A normal bill with two lines. SB-10081 bills the same again.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": {
+    "poNumber": "LT-7016",
+    "orderDate": "2026-12-10",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 30, "unitPrice": 3300 },
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 50, "unitPrice": 960 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-923",
+      "receivedDate": "2026-12-13",
+      "lines": [
+        { "sku": "JUICE-1", "quantityReceived": 30 },
+        { "sku": "COLA-15", "quantityReceived": 50 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SB-10070",
+    "poNumber": "LT-7016",
+    "invoiceDate": "2026-12-14",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 30, "unitPrice": 3300 },
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 50, "unitPrice": 960 }
+    ],
+    "total": 147000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 147000
+  }
+}

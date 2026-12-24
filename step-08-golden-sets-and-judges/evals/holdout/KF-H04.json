@@ -1,0 +1,54 @@
+{
+  "id": "KF-H04",
+  "company": "karachi-foods",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-8004",
+    "orderDate": "2026-12-14",
+    "lines": [
+      {
+        "sku": "TURM-1",
+        "description": "Turmeric powder, 1 kg, carton of 12",
+        "quantity": 121,
+        "unitPrice": 8250
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-HKF4-1",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        {
+          "sku": "TURM-1",
+          "quantityReceived": 121
+        }
+      ]
+    }
+  ],
+  "needs": [],
+  "invoice": {
+    "invoiceNumber": "SSH-8320",
+    "poNumber": "KF-8004",
+    "invoiceDate": "2026-12-19",
+    "lines": [
+      {
+        "sku": "TURM-1",
+        "description": "Turmeric powder, 1 kg, carton of 12",
+        "quantity": 121,
+        "unitPrice": 8250
+      }
+    ],
+    "total": 998160,
+    "notes": ""
+  },
+  "about": "Lines theek, total ghalat",
+  "expect": {
+    "decision": "mismatch",
+    "reason": "total_wrong",
+    "amount": 0
+  }
+}

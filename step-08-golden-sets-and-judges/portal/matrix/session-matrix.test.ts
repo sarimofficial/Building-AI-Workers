@@ -25,6 +25,9 @@ interface Desk {
 type RunRow = { run_id: string; org_id: string; user_id: string; vault_id: string; session_id: string | null; trigger: string; failure: string | null; status: string | null; status_reason: string | null };
 type VaultRow = { org_id: string; user_id: string; vault_id: string };
 
+// What must happen gets this long. It happens in a few seconds, and on a busy computer in many.
+const SOON = { timeout: 120_000, interval: 1000 };
+
 let world: World;
 let desks: Desk[];
 const runs = () => world.records<RunRow>("SELECT run_id, org_id, user_id, vault_id, session_id, trigger, failure, status, status_reason FROM public.runs ORDER BY created_at");
@@ -178,13 +181,13 @@ describe("the session matrix", () => {
     const before = (await runs()).length;
     // At a few moments, because each stops the portal at another step.
     for (const after of [300, 1200, 2400]) await browser.startAndLeave(after);
-    await expect.poll(async () => (await runs()).filter(({ session_id }) => session_id).length, { timeout: 40_000, interval: 1000 }).toBe(before + 3);
+    await expect.poll(async () => (await runs()).filter(({ session_id }) => session_id).length, SOON).toBe(before + 3);
     for (const { run_id } of (await runs()).slice(before)) await browser.ended(`/runs/${run_id}`);
   });
 
   it("leaves nothing behind: each vault is empty, and the connector refuses every long token that a session had", async () => {
     const state = async () => Promise.all((await vaults()).map(async ({ vault_id }) => (await world.host(`vaults/${vault_id}`)).body as { has_credential: boolean; still_to_revoke: number }));
-    await expect.poll(async () => (await state()).every((vault) => !vault.has_credential && vault.still_to_revoke === 0), { timeout: 30_000, interval: 1000 }).toBe(true);
+    await expect.poll(async () => (await state()).every((vault) => !vault.has_credential && vault.still_to_revoke === 0), SOON).toBe(true);
     const [tokens] = (await world.signIns('SELECT count(*) AS given, sum("revoked" IS NULL) AS alive FROM "oauthRefreshToken"')) as [{ given: number; alive: number }];
     expect(tokens.given).toBeGreaterThanOrEqual(6);
     expect(tokens.alive).toBe(0);
@@ -200,7 +203,7 @@ describe("the session matrix, with nobody there", () => {
       .poll(async () => {
         made = (await runs()).filter(({ run_id }) => !before.some((run) => run.run_id === run_id));
         return made.length >= many && made.every(({ failure, status }) => failure ?? status);
-      }, { timeout: 100_000, interval: 2000 })
+      }, { timeout: 200_000, interval: 2000 })
       .toBeTruthy();
     return made;
   };
@@ -289,7 +292,7 @@ describe("the session matrix, with nobody there", () => {
   it("turning it off takes the permission away for good", async () => {
     const ayesha = desk("Ayesha in karachi-foods");
     expect(await turn(ayesha, "off")).toContain("Turn it on");
-    await expect.poll(() => vaultOf(ayesha), { timeout: 30_000, interval: 1000 }).toMatchObject({ has_credential: false, still_to_revoke: 0 });
+    await expect.poll(() => vaultOf(ayesha), SOON).toMatchObject({ has_credential: false, still_to_revoke: 0 });
     const [tokens] = (await world.signIns('SELECT sum("revoked" IS NULL) AS alive FROM "oauthRefreshToken"')) as [{ alive: number }];
     expect(tokens.alive).toBe(0);
   });

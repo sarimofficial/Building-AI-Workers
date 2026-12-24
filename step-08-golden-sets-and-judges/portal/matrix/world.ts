@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -25,6 +26,13 @@ const STEP = join(import.meta.dirname, "../..");
 export const CONNECTOR = "http://localhost:8787";
 export const PORTAL = "http://localhost:8789";
 const BUDGET_USD = 0.000001;
+// Nobody listens here. A world without a relay of its own can't use the free allowance, not even by mistake, and its host
+// starts without a sign-in at Cloudflare.
+const NO_MODEL = "http://127.0.0.1:9/";
+
+// These only end a wait that would never end. On a busy computer one server needed almost a minute to start.
+const SERVER_STARTS_MS = 180_000;
+const SESSION_ENDS_MS = 150_000;
 
 // From the connector's own packages: the portal itself has no database.
 interface Db {
@@ -58,7 +66,7 @@ async function onDatabase<T>(url: string, work: (db: Db) => Promise<T>): Promise
 const named = (url: string, database: string) => Object.assign(new URL(url), { pathname: `/${database}` }).toString();
 
 async function answers(url: string, logs: Record<string, string[]>): Promise<void> {
-  for (const until = Date.now() + 60_000; ; ) {
+  for (const until = Date.now() + SERVER_STARTS_MS; ; ) {
     const ok = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) }).then(() => true, () => false);
     if (ok) return;
     if (Date.now() > until || JSON.stringify(logs).includes("error when starting dev server")) throw new Error(`${url} didn't start.`);
@@ -98,8 +106,15 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
     stopping = true;
     for (const { pid } of workers) {
       if (process.platform === "win32") spawnSync("taskkill", ["/pid", `${pid}`, "/T", "/F"]);
-      else if (pid) process.kill(-pid);
+      else
+        try {
+          process.kill(-pid!, "SIGKILL");
+        } catch {
+          // It had ended by itself.
+        }
     }
+    // The next world needs the same three addresses, so wait until they are free.
+    await Promise.all(workers.map((worker) => (worker.exitCode === null && worker.signalCode === null ? once(worker, "exit") : undefined)));
     await onDatabase(ownerUrl, async (db) => {
       await db.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
       await db.query(`DROP ROLE IF EXISTS "${login}"`);
@@ -125,7 +140,7 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
     const dev = settings("connector/.env.dev") as Record<string, string>;
     const SHARED = "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE";
     start("connector", { ...dev, [SHARED]: loginUrl.href });
-    start("agent", agentEnv);
+    start("agent", { LSIW_AI_RELAY: NO_MODEL, ...agentEnv });
     start("portal");
 
     // Two at the same time: the bills' database, and the people and their companies.
@@ -294,7 +309,7 @@ export class Browser {
   }
   /** Looks at a run until its session has ended. */
   async ended(path: string): Promise<string> {
-    for (const until = Date.now() + 45_000; Date.now() < until; ) {
+    for (const until = Date.now() + SESSION_ENDS_MS; Date.now() < until; ) {
       const { html } = await this.go(path);
       if (html.includes("What is written down")) return html;
       if (!html.includes("http-equiv")) return html;

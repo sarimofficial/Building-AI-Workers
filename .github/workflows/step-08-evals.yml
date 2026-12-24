@@ -15,9 +15,10 @@ permissions:
   contents: read
 
 # One eval uses more than half of a day's free allowance, so two never run at the same time.
+# A running one is not cancelled: what it has used would be lost.
 concurrency:
   group: step-08-evals
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   secrets:
@@ -43,7 +44,8 @@ jobs:
     name: The worker meets my release target
     needs: secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # On my computer the eval takes 40 minutes. A job that is cut off has used up the day's free allowance for nothing.
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: step-08-golden-sets-and-judges
@@ -61,6 +63,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Without this, a job that breaks off would hand over the committed report of an earlier run as its own.
+      - name: Only this run's own report is kept
+        run: rm -f eval-report.md
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.15.0
@@ -78,6 +83,9 @@ jobs:
           npm test --prefix portal
           npm run typecheck --prefix evals
           npm test --prefix evals
+      # The same servers as in the eval, and no model. If they can't run on this machine, nothing of the allowance is used.
+      - name: The whole system with two companies, without a model
+        run: npm run test:matrix --prefix portal
       - name: The eval, which fails below evals/target.json
         run: npm run eval --prefix evals
         env:

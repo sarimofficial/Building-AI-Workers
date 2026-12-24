@@ -1,0 +1,4 @@
+# What sessions leave behind on this computer
+runs/
+# The lock of the copy that runs on this computer. The deployed one's lock, agent-lock.json, is committed.
+agent-lock.local.json

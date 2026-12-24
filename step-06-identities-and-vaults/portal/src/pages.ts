@@ -1,0 +1,162 @@
+import type { Run, Who } from "./connector.ts";
+import type { Question, SessionView } from "./host.ts";
+import { Html, html } from "./html.ts";
+
+// The portal's pages. They have no script at all: a page that waits simply loads itself again.
+
+const STYLE = `
+  :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #16181d; --muted: #5b6270; --line: #d9dde3; --accent: #1f6feb; --good: #1a7f37; --bad: #b42318; --wait: #9a6700; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111317; --card: #1a1d23; --text: #e8eaee; --muted: #9aa2b1; --line: #2d323b; --accent: #4c8df6; --good: #4ac26b; --bad: #f97066; --wait: #d4a72c; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header p { margin: 0; } header form { margin: 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 8px; } h2 { font-size: 18px; margin: 24px 0 8px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 16px 0; }
+  section h2 { margin-top: 0; }
+  .muted { color: var(--muted); } .good { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); } th { font-size: 14px; color: var(--muted); border-top: 0; }
+  td.nowrap { white-space: nowrap; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; padding: 12px 16px; } legend { font-weight: 600; padding: 0 6px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } label { cursor: pointer; }
+  button, .button { display: inline-block; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+  button.quiet { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 6px 12px; }
+  a { color: var(--accent); }
+  code { font-size: 13px; word-break: break-all; }
+`;
+
+const HOUR = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
+const when = (at: string) => {
+  const time = Date.parse(at);
+  return Number.isNaN(time) ? at : `${HOUR.format(time)} (Pakistan time)`;
+};
+const rupees = (amount: number) => `Rs ${amount.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export interface PageOptions {
+  status?: number;
+  signedIn?: { who: Who; formToken: string };
+  // Load the page again after so many seconds.
+  again?: number;
+  cookie?: string;
+}
+
+export function page(title: string, body: Html, { status = 200, signedIn, again, cookie }: PageOptions, connector: string): Response {
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const text = html`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+${again !== undefined && html`<meta http-equiv="refresh" content="${again}">`}<title>${title} · Stockroom</title><style nonce="${nonce}">${new Html(STYLE)}</style></head>
+<body>${
+    signedIn &&
+    html`<header><p><a href="/">Stockroom AP desk</a></p><p><strong>${signedIn.who.company.name}</strong> · ${signedIn.who.person.name} (${signedIn.who.role === "admin" ? "manager" : "clerk"})</p>
+<form method="post" action="/sign-out"><input type="hidden" name="form_token" value="${signedIn.formToken}"><button class="quiet">Sign out</button></form></header>`
+  }<main>${body}</main></body></html>`.text;
+  return new Response(text, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      // No script runs here, whatever ends up in the page. A form may go only to the portal, and on to the sign-in server.
+      "content-security-policy": `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' ${connector}; frame-ancestors 'none'; base-uri 'none'`,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "same-origin",
+      "cache-control": "no-store",
+      ...(cookie && { "set-cookie": cookie }),
+    },
+  });
+}
+
+export const landing = (message?: string) => html`<h1>Stockroom AP desk</h1>
+${message && html`<p class="wait" role="status">${message}</p>`}
+<p>The worker checks your company's open supplier invoices against orders and deliveries. You decide what is written down and what is proposed for payment. It never pays.</p>
+<p><a class="button" href="/sign-in">Sign in</a></p>`;
+
+export const problem = (title: string, message: string) => html`<h1>${title}</h1><p role="alert">${message}</p><p><a href="/">Back to your runs</a></p>`;
+
+const startForm = (formToken: string, batch: number, label: string) =>
+  html`<form method="post" action="/runs"><input type="hidden" name="form_token" value="${formToken}"><input type="hidden" name="batch" value="${batch}"><button>${label}</button></form>`;
+
+const TWO_MINUTES = 120_000;
+const startedLate = (run: Run) => Date.now() - Date.parse(run.created_at) > TWO_MINUTES;
+
+export const home = (who: Who, runs: Run[], formToken: string) => html`<h1>Your runs</h1>
+<p class="muted">Only you see these. A colleague has their own, also in ${who.company.name}.</p>
+<section><h2>Check the open invoices</h2>
+<p>The worker reads ${who.company.name}'s invoices, orders and deliveries in your name, and only while it works. When it waits for you or is done, that permission is taken away again.</p>
+${startForm(formToken, 1, "Start a run")}</section>
+<section><h2>Newest first</h2>
+${
+  runs.length === 0
+    ? html`<p class="muted">You have no runs yet.</p>`
+    : html`<div class="scroll"><table><tr><th>Started</th><th>Bills</th><th>Run</th></tr>${runs.map(
+        (run) => html`<tr><td>${when(run.created_at)}</td><td>group ${run.batch}</td><td>${run.session_id || !(run.failure || startedLate(run)) ? html`<a href="/runs/${run.id}">Open</a>` : html`<span class="bad">did not start</span>`}</td></tr>`,
+      )}</table></div>`
+}</section>`;
+
+const HELD_BACK = " (held back: a person looks at it)";
+const choice = (question: Question, yes: string, no: string) => html`<div class="choices">
+<label><input type="radio" name="answer:${question.tool_use_id}" value="allow" required> ${yes}</label>
+<label><input type="radio" name="answer:${question.tool_use_id}" value="deny" required> ${no}</label></div>`;
+
+const ask = (question: Question) =>
+  question.tool === "record_verdicts"
+    ? html`<fieldset><legend>Write down this list?</legend><div class="scroll"><table><tr><th>Invoice</th><th>The worker says</th><th>The list will say</th><th>Why</th></tr>${question.bills.map(
+        (bill) => html`<tr><td class="nowrap">${bill.invoice}</td><td>${bill.worker_says}</td><td>${bill.list_will_say}${bill.held_back && HELD_BACK}</td><td>${bill.reason}</td></tr>`,
+      )}</table></div>${choice(question, "Yes, write it down", "No, write nothing down")}</fieldset>`
+    : html`<fieldset><legend>Propose ${question.invoice} for payment?</legend>
+<p><strong>${rupees(question.total)}</strong> to supplier ${question.supplier}, order ${question.order}, dated ${question.invoice_date}</p><p>${question.reason}</p>
+${choice(question, "Yes, propose it", "No, leave it")}</fieldset>`;
+
+// What ended a run, in words for the person who started it. A type that isn't here is shown with the host's own message.
+const ENDED: Record<string, { text: string; good: boolean }> = {
+  end_turn: { text: "Done: every bill in this run has a verdict.", good: true },
+  budget_reached: { text: "It stopped because the money for one run was used up.", good: false },
+  turn_limit: { text: "It stopped because it used all its steps.", good: false },
+  time_limit: { text: "It stopped because its time was used up.", good: false },
+  approval_expired: { text: "It ended because nobody answered in time.", good: false },
+  permission_ended: { text: "It ended because your permission could not be renewed. You may have been signed out, or you are no longer in this company.", good: false },
+  connector_down: { text: "It ended because the company's records could not be reached.", good: false },
+};
+const OUTCOMES: Record<string, string> = { approved: "proposed for payment, not paid", rejected: "not proposed: you said no", nobody: "not proposed: nobody answered" };
+
+function ended(view: SessionView, formToken: string): Html {
+  const reason = ENDED[view.stop_reason?.type ?? ""] ?? { text: `It stopped early: ${view.stop_reason?.message ?? "the reason is not known"}.`, good: false };
+  const left = view.bills.filter((bill) => bill.verdict === "needs a person");
+  return html`<p class="${reason.good ? "good" : "bad"}" role="status">${reason.text}</p>
+${view.warning && html`<p class="wait">${view.warning}</p>`}
+<section><h2>What is written down</h2>${
+    view.bills.length === 0
+      ? html`<p>Nothing was written down in this run.</p>`
+      : html`<div class="scroll"><table><tr><th>Invoice</th><th>Verdict</th><th>Why</th></tr>${view.bills.map(
+          (bill) => html`<tr><td class="nowrap">${bill.invoice}</td><td class="${bill.verdict === "match" ? "good" : bill.verdict === "mismatch" ? "bad" : "wait"}">${bill.verdict}</td><td>${bill.reason}</td></tr>`,
+        )}</table></div>`
+  }</section>
+${
+  view.proposals.length > 0 &&
+  html`<section><h2>Proposed for payment</h2><div class="scroll"><table><tr><th>Invoice</th><th>Result</th></tr>${view.proposals.map((one) => html`<tr><td class="nowrap">${one.invoice}</td><td>${OUTCOMES[one.outcome] ?? `not proposed: ${one.why}`}</td></tr>`)}</table></div></section>`
+}
+<section><h2>What is left</h2>
+<p>${left.length === 0 ? "No bill of this run needs a person." : `${left.length} ${left.length === 1 ? "bill needs" : "bills need"} a person: ${left.map((bill) => bill.invoice).join(", ")}.`}
+${view.batches > view.batch && ` This run was group ${view.batch} of ${view.batches}.`}</p>
+${view.batches > view.batch && startForm(formToken, view.batch + 1, `Check group ${view.batch + 1}`)}
+${!reason.good && startForm(formToken, view.batch, "Start a new run for these bills")}</section>`;
+}
+
+export function runPage(run: Run, view: SessionView | null, formToken: string): { body: Html; again?: number } {
+  const title = html`<h1>Run of ${when(run.created_at)}</h1>`;
+  if (!view) {
+    if (run.failure) return { body: html`${title}<p class="bad" role="status">It did not start: ${run.failure}.</p>${startForm(formToken, run.batch, "Try again")}` };
+    if (startedLate(run)) return { body: html`${title}<p class="bad" role="status">It did not start.</p>${startForm(formToken, run.batch, "Try again")}` };
+    return { body: html`${title}<p role="status">It is starting.</p>`, again: 3 };
+  }
+  const foot = html`<p class="muted">Session <code>${view.id}</code>${view.records_read_at && html`, records read ${when(view.records_read_at)}`}</p>`;
+  if (view.status === "running") return { body: html`${title}<p role="status">The worker is working. This page looks again by itself.</p>${foot}`, again: 5 };
+  if (view.status === "idle") {
+    return {
+      body: html`${title}<p class="wait" role="status">The worker waits for you${view.stop_reason?.answer_before && html` until ${when(view.stop_reason.answer_before)}`}. It can read nothing until you answer.</p>
+<form method="post" action="/runs/${run.id}/answers"><input type="hidden" name="form_token" value="${formToken}">${view.questions.map(ask)}<button>Send ${view.questions.length === 1 ? "my answer" : "my answers"}</button></form>${foot}`,
+    };
+  }
+  return { body: html`${title}${ended(view, formToken)}${foot}` };
+}

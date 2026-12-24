@@ -1,0 +1,282 @@
+import { exports } from "cloudflare:workers";
+import { z } from "zod";
+import { AskError, CONNECTOR } from "./ask.ts";
+import { credentialOf, holderOf, LEND, Lists, LIST_RUNS, random, signInUrl, signOutUrl, takeBack, type Tokens, tokensFor, type Who } from "./connector.ts";
+import { type Answer, Host } from "./host.ts";
+import type { Html } from "./html.ts";
+import { home, landing, page, type PageOptions, problem, runPage } from "./pages.ts";
+import type { Errand, SignedIn, Trip, Visit } from "./visit.ts";
+
+export { Visit } from "./visit.ts";
+
+// The portal: where a person starts the worker, sees what it did, and answers it.
+//
+// Whose run it is, is settled here in this order, and never from anything the browser sends:
+//   1. the person and their company come from the sign-in server's token;
+//   2. the connector checks that they are still a member, on every request;
+//   3. their one vault for this company comes from the connector's list;
+//   4. the session starts with that vault alone, and with the budget in ../agent/policies.yaml.
+// A vault, a company or a person in a request is not refused but simply never read.
+
+const COOKIE = "__Host-visit";
+const RUN_ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const RUN_PATH = new RegExp(`^/runs/(${RUN_ID})(/answers)?$`);
+const MAX_FORM = 20_000;
+// How much life the token for the lists must have left: enough for one page, or for a trip to the sign-in and back.
+const FOR_A_PAGE_MS = 30_000;
+const FOR_A_TRIP_MS = 5 * 60_000;
+
+/** The visit's object is named after a hash, so a list of objects doesn't give away anybody's cookie. */
+async function visitOf(id: string): Promise<DurableObjectStub<Visit>> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  return exports.Visit.getByName(new Uint8Array(digest).toHex());
+}
+const cookieIn = (request: Request) => new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{43})(?:;|$)`).exec(request.headers.get("cookie") ?? "")?.[1];
+const cookieFor = (id: string) => `${COOKIE}=${id}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+const NO_COOKIE = `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
+
+const go = (to: string, cookie?: string) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", ...(cookie && { "set-cookie": cookie }) } });
+
+const BatchField = z.coerce.number().int().min(1).max(100);
+const AnswerField = z.enum(["allow", "deny"]);
+
+class Portal {
+  readonly #request: Request;
+  readonly #env: Env;
+  readonly #id: string | undefined;
+  #visit: DurableObjectStub<Visit> | undefined;
+  #signedIn: SignedIn | null = null;
+  // Whether the permission this request came back with is in the person's vault now.
+  #inVault = false;
+
+  constructor(request: Request, env: Env) {
+    this.#request = request;
+    this.#env = env;
+    this.#id = cookieIn(request);
+  }
+
+  async answer(): Promise<Response> {
+    const { pathname, searchParams } = new URL(this.#request.url);
+    const { method } = this.#request;
+    if (this.#id) {
+      this.#visit = await visitOf(this.#id);
+      this.#signedIn = await this.#visit.read();
+    }
+    try {
+      if (method === "GET" && pathname === "/sign-in") return await this.#leave("who", { kind: "open", path: "/" });
+      if (method === "GET" && pathname === "/callback") return await this.#callback(searchParams);
+      const [, runId, answers] = RUN_PATH.exec(pathname) ?? [];
+      const known = pathname === "/" || pathname === "/sign-out" || pathname === "/runs" || runId !== undefined;
+      if (!known) return this.#show("Not found", problem("Not found", "There is no such page."), { status: 404 });
+
+      const signedIn = this.#signedIn;
+      if (!signedIn) return pathname === "/" ? this.#show("Sign in", landing()) : go("/");
+      if (method === "GET" && pathname === "/") return await this.#open(signedIn, "/", async (lists) => this.#show("Your runs", home(signedIn.who, await lists.runs(), signedIn.formToken)));
+      if (method === "GET" && runId && !answers) return await this.#open(signedIn, pathname, (lists) => this.#run(signedIn, lists, runId));
+      if (method !== "POST" || (runId && !answers) || pathname === "/") return this.#show("Not found", problem("Not found", "There is no such page."), { status: 404 });
+
+      const form = await this.#form(signedIn);
+      if (!form) return this.#show("Try again", problem("Nothing was done", "This form was too old, or it didn't come from the portal. Open the page again and try once more."), { status: 403 });
+      if (pathname === "/sign-out") return await this.#signOut();
+      if (pathname === "/runs") {
+        const batch = BatchField.safeParse(form.get("batch"));
+        return batch.success ? await this.#lend(signedIn, { kind: "start", batch: batch.data }) : this.#bad();
+      }
+      const given = answersIn(form);
+      return given ? await this.#lend(signedIn, { kind: "answer", run: runId!, answers: given }) : this.#bad();
+    } catch (error) {
+      if (!(error instanceof AskError)) throw error;
+      // The connector refused this person: they left the company, or their sign-in ended.
+      if (error.from === CONNECTOR && (error.status === 401 || error.status === 403)) {
+        await this.#visit?.end();
+        this.#signedIn = null;
+        return this.#show("Sign in", landing(`You were signed out: ${error.message}.`), { status: 403, cookie: NO_COOKIE });
+      }
+      return this.#show("Something went wrong", problem("That didn't work", `${error.message}.`), { status: 502 });
+    }
+  }
+
+  // ---------- To the sign-in server and back ----------
+
+  async #leave(purpose: Trip["purpose"], errand: Errand, quiet = false): Promise<Response> {
+    const id = this.#id ?? random();
+    const verifier = random();
+    const state = await (await visitOf(id)).leave({ purpose, verifier, quiet, errand });
+    return go(await signInUrl(this.#env, { state, verifier, scope: purpose === "who" ? LIST_RUNS : LEND, quiet }), this.#id ? undefined : cookieFor(id));
+  }
+
+  async #callback(query: URLSearchParams): Promise<Response> {
+    // The number must be one that this very browser left with, and it works once.
+    const trip = await this.#visit?.comeBack(query.get("state") ?? "");
+    if (!trip) return this.#signedIn ? go("/") : this.#show("Sign in", landing("That sign-in was already used, or it took too long. Please sign in again."), { status: 400 });
+    const issuer = query.get("iss");
+    const code = query.get("code");
+    if (!code || (issuer !== null && new URL(issuer).origin !== new URL(this.#env.CONNECTOR_URL).origin)) {
+      if (!trip.quiet) return this.#signedIn ? this.#show("Nothing was done", problem("Nothing was done", "The sign-in server gave no permission.")) : this.#show("Sign in", landing("You were not signed in."));
+      // The quiet try found nobody signed in there any more, so the visit here ends too.
+      await this.#visit!.end();
+      this.#signedIn = null;
+      return this.#show("Sign in", landing("Your sign-in has ended. Please sign in again."), { cookie: NO_COOKIE });
+    }
+    const tokens = await tokensFor(this.#env, code, trip.verifier).catch(async (error: unknown) => {
+      // Perhaps because the person left the company in the meantime. Then the connector says so.
+      if (this.#signedIn) await new Lists(this.#env, this.#signedIn.token).me();
+      throw error;
+    });
+    if (trip.purpose === "who") return this.#cameIn(await new Lists(this.#env, tokens.access_token).me(), tokens.access_token, Date.now() + tokens.expires_in * 1000, trip.errand);
+
+    // From here on the worker could read this person's bills with it. So when it doesn't get to their vault, whatever the
+    // reason, it is taken back at once.
+    try {
+      return await this.#useLent(tokens, trip.errand);
+    } finally {
+      if (!this.#inVault) await takeBack(this.#env, tokens);
+    }
+  }
+
+  async #useLent(tokens: Tokens, errand: Errand): Promise<Response> {
+    const signedIn = this.#signedIn;
+    if (!signedIn) return this.#show("Sign in", landing("Your sign-in has ended. Please sign in again."));
+    const holder = holderOf(tokens.access_token);
+    if (!isSame(signedIn.who, holder)) {
+      return this.#show("Nothing was done", problem("Nothing was done", `You are signed in here for ${signedIn.who.company.name} as ${signedIn.who.person.name}, but the sign-in server answered for somebody else or for another company. Sign out here first.`), { status: 409 });
+    }
+    if (errand.kind === "start") return go(`/runs/${await this.#start(signedIn, credentialOf(this.#env, tokens), errand.batch)}`);
+    if (errand.kind === "answer") return this.#answer(signedIn, credentialOf(this.#env, tokens), errand);
+    return go("/");
+  }
+
+  async #cameIn(who: Who, token: string, until: number, errand: Errand): Promise<Response> {
+    if (this.#signedIn && isSame(this.#signedIn.who, { person: who.person.id, company: who.company.id })) {
+      await this.#visit!.signIn(who, token, until);
+      this.#signedIn = { ...this.#signedIn, who, token, tokenUntil: until };
+      return errand.kind === "open" ? go(errand.path) : this.#leave("lend", errand);
+    }
+    // Somebody new, or another company. They get a new cookie, and nothing the visit before them wanted is done.
+    await this.#visit?.end();
+    const id = random();
+    await (await visitOf(id)).signIn(who, token, until);
+    return go("/", cookieFor(id));
+  }
+
+  /** Runs `work` with a token that is good for a page. An old one is renewed first, without showing the person anything. */
+  async #open(signedIn: SignedIn, path: string, work: (lists: Lists) => Promise<Response>): Promise<Response> {
+    if (signedIn.tokenUntil - Date.now() < FOR_A_PAGE_MS) return this.#leave("who", { kind: "open", path }, true);
+    return work(new Lists(this.#env, signedIn.token));
+  }
+
+  /** Sends the person to give the worker permission for this one errand. Who they are must be settled before that. */
+  async #lend(signedIn: SignedIn, errand: Errand): Promise<Response> {
+    if (signedIn.tokenUntil - Date.now() < FOR_A_TRIP_MS) return this.#leave("who", errand, true);
+    // Somebody who left the company, or who answers a run that isn't theirs, is stopped here, before they give any permission.
+    const lists = new Lists(this.#env, signedIn.token);
+    if (errand.kind !== "answer") await lists.me();
+    else if (!(await lists.run(errand.run))) return this.#noRun();
+    return this.#leave("lend", errand);
+  }
+
+  async #signOut(): Promise<Response> {
+    await this.#visit!.end();
+    return go(signOutUrl(this.#env), NO_COOKIE);
+  }
+
+  // ---------- Runs ----------
+
+  async #start(signedIn: SignedIn, credential: unknown, batch: number): Promise<string> {
+    const lists = new Lists(this.#env, signedIn.token);
+    const host = new Host(this.#env);
+    const { agent, environment } = await host.newest();
+    const vaultId = await this.#fill(signedIn, lists, host, credential);
+    // First the row that says whose it is, then the session: so there is never one that belongs to nobody.
+    const run = await lists.createRun({ agent_id: agent.id, agent_version: agent.version, environment_id: environment.id, environment_version: environment.version, batch });
+    let outcome: { session_id: string } | { failure: string };
+    try {
+      outcome = { session_id: await host.start({ agent, environment, vaultId: run.vault_id, batch }) };
+    } catch (error) {
+      if (!(error instanceof AskError)) throw error;
+      outcome = { failure: error.message.replace(/\.$/, "").slice(0, 300) };
+    }
+    if (run.vault_id !== vaultId) throw new Error("The run was given another vault than the one that was filled.");
+    await lists.finishStart(run.id, outcome);
+    return run.id;
+  }
+
+  async #answer(signedIn: SignedIn, credential: unknown, { run: runId, answers }: Extract<Errand, { kind: "answer" }>): Promise<Response> {
+    const lists = new Lists(this.#env, signedIn.token);
+    const run = await lists.run(runId);
+    if (!run?.session_id) return this.#noRun();
+    const host = new Host(this.#env);
+    const view = await host.session(run.session_id);
+    if (!isSame(signedIn.who, view)) return this.#notTheirs();
+    if (view.status !== "idle") return go(`/runs/${runId}`);
+    await this.#fill(signedIn, lists, host, credential);
+    await host.answer(run.session_id, answers);
+    return go(`/runs/${runId}`);
+  }
+
+  /** Puts the permission into the person's own vault for this company, and makes that vault the first time. */
+  async #fill({ who }: SignedIn, lists: Lists, host: Host, credential: unknown): Promise<string> {
+    const vaultId = (await lists.vault()) ?? (await lists.keepVault(await host.createVault({ company: who.company.id, person: who.person.id })));
+    if (!isSame(who, await host.vaultOwner(vaultId))) throw new Error("The list gave a vault that is somebody else's.");
+    await host.giveCredential(vaultId, credential);
+    this.#inVault = true;
+    return vaultId;
+  }
+
+  async #run(signedIn: SignedIn, lists: Lists, runId: string): Promise<Response> {
+    const run = await lists.run(runId);
+    if (!run) return this.#noRun();
+    const view = run.session_id ? await new Host(this.#env).session(run.session_id) : null;
+    if (view && !isSame(signedIn.who, view)) return this.#notTheirs();
+    const { body, again } = runPage(run, view, signedIn.formToken);
+    return this.#show("Run", body, { again });
+  }
+
+  // ---------- Small things ----------
+
+  /** The form, when it is one of the portal's own for this visit. */
+  async #form({ formToken }: SignedIn): Promise<URLSearchParams | null> {
+    if (this.#request.headers.get("origin") !== new URL(this.#env.PORTAL_URL).origin) return null;
+    const text = await this.#request.text();
+    if (text.length > MAX_FORM) return null;
+    const form = new URLSearchParams(text);
+    return form.get("form_token") === formToken ? form : null;
+  }
+
+  #show(title: string, body: Html, options: PageOptions = {}): Response {
+    return page(title, body, { ...(this.#signedIn && { signedIn: this.#signedIn }), ...options }, this.#env.CONNECTOR_URL);
+  }
+  #noRun = () => this.#show("Not found", problem("Not found", "There is no such run in your list."), { status: 404 });
+  #bad = () => this.#show("Try again", problem("Nothing was done", "The form was not complete. Answer every question, then send it again."), { status: 400 });
+  // The lists and the host don't agree about whose session this is. That must never happen, so it is written down, and nobody sees the session.
+  #notTheirs(): Response {
+    console.error("A session was not the signed-in person's own, so it was not shown.");
+    return this.#noRun();
+  }
+}
+
+const isSame = (who: Who, other: { person: string; company: string }) => who.person.id === other.person && who.company.id === other.company;
+
+function answersIn(form: URLSearchParams): Answer[] | null {
+  const answers: Answer[] = [];
+  for (const [name, value] of form) {
+    if (!name.startsWith("answer:")) continue;
+    const result = AnswerField.safeParse(value);
+    if (!result.success) return null;
+    answers.push({ tool_use_id: name.slice("answer:".length), result: result.data });
+  }
+  return answers.length > 0 ? answers : null;
+}
+
+export default {
+  async fetch(request, env, ctx): Promise<Response> {
+    const answer = new Portal(request, env).answer().catch((error: unknown) => {
+      console.error("The portal failed:", error instanceof Error ? error.stack : error);
+      return page("Something went wrong", problem("That didn't work", "The portal had an error of its own."), { status: 500 }, env.CONNECTOR_URL);
+    });
+    // Cloudflare stops the work when the person clicks twice or closes the page. Stopped halfway, a permission would be
+    // in no vault and not taken back. So the work goes on, for at most 30 seconds.
+    ctx.waitUntil(answer);
+    return answer;
+  },
+} satisfies ExportedHandler<Env>;

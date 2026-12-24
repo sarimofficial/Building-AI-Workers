@@ -1,0 +1,7 @@
+# Where a session may reach. Everything not named here is refused. Change it here, then: npm run apply
+name: lsiw-step-06-environment
+networking:
+  type: limited
+  # Exactly one host, my connector's (a rail). Each host here is a whole open door: see NOTES.md.
+  allowed_hosts:
+    - lsiw-step-06-connector.jhonehelton11.workers.dev

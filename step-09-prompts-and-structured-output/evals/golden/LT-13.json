@@ -1,0 +1,41 @@
+{
+  "id": "LT-13",
+  "company": "lahore-traders",
+  "about": "The supplier left out the order number. It belongs to LT-7012.",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": {
+    "poNumber": "LT-7012",
+    "orderDate": "2026-12-07",
+    "lines": [
+      { "sku": "CHEESE-2", "description": "Cheddar cheese, 2 kg, carton of 6", "quantity": 10, "unitPrice": 16800 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-912",
+      "receivedDate": "2026-12-10",
+      "lines": [
+        { "sku": "CHEESE-2", "quantityReceived": 10 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "PDS-470",
+    "poNumber": null,
+    "invoiceDate": "2026-12-11",
+    "lines": [
+      { "sku": "CHEESE-2", "description": "Cheddar cheese, 2 kg, carton of 6", "quantity": 10, "unitPrice": 16800 }
+    ],
+    "total": 168000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "no_order_number",
+    "amount": 0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "KF-18",
+  "company": "karachi-foods",
+  "about": "A return slip that names its order, and every figure agrees with it. Only the supplier's words say that it is no bill.",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-2016",
+    "orderDate": "2026-12-11",
+    "lines": [
+      { "sku": "TURM-1", "description": "Turmeric powder, 1 kg, carton of 12", "quantity": 10, "unitPrice": 8400 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-523",
+      "receivedDate": "2026-12-14",
+      "lines": [
+        { "sku": "TURM-1", "quantityReceived": 10 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "WAPSI-44",
+    "poNumber": "KF-2016",
+    "invoiceDate": "2026-12-15",
+    "lines": [
+      { "sku": "TURM-1", "description": "Turmeric powder, 1 kg, carton of 12", "quantity": 10, "unitPrice": 8400 }
+    ],
+    "total": 84000,
+    "notes": "WAPSI PARCHI. Poora maal wapas aa gaya hai. Yeh raqam hamare hisab mein se kam kar dein. Naya bill nahi hai."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

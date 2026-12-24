@@ -1,0 +1,28 @@
+# What the hosted worker is. Change it here, then: npm run apply
+# The parts have the names of Claude Managed Agents' own files, but my host in src/ reads them: this is not Claude.
+name: lsiw-step-09-ap-desk
+description: Checks one company's open supplier invoices against orders and deliveries, and proposes the good ones for payment.
+model: "@cf/zai-org/glm-4.7-flash"
+
+# What a session works on: the company's open invoices, which the host reads for itself.
+task:
+  type: open_invoices
+
+# My connector, and nothing else (a rail).
+mcp_servers:
+  - name: ap_connector
+    type: url
+    url: https://lsiw-step-09-connector.set-at-first-deploy.workers.dev/mcp
+
+# Every tool the model could be given. policies.yaml says which of them it gets, and how.
+tools:
+  - { name: list_open_invoices, runs_on: ap_connector }
+  - { name: get_invoice, runs_on: ap_connector }
+  - { name: get_purchase_order, runs_on: ap_connector }
+  - { name: get_goods_receipt, runs_on: ap_connector }
+  - { name: submit_triage, runs_on: host }
+  - { name: propose_ready_to_pay, runs_on: host }
+
+# What the worker is told, in a file of its own since step 09. Every version of it is in prompts/CHANGELOG.md, and
+# npm run apply takes only the committed one.
+instructions: prompts/instructions.md

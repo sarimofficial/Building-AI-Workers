@@ -1,0 +1,41 @@
+{
+  "id": "KF-10",
+  "company": "karachi-foods",
+  "about": "One bag short: 60 billed, 59 received.",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": {
+    "poNumber": "KF-2010",
+    "orderDate": "2026-12-03",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 60, "unitPrice": 6900 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-510",
+      "receivedDate": "2026-12-07",
+      "lines": [
+        { "sku": "SUGAR-50", "quantityReceived": 59 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "MSD-5533",
+    "poNumber": "KF-2010",
+    "invoiceDate": "2026-12-08",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 60, "unitPrice": 6900 }
+    ],
+    "total": 414000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "quantity_differs",
+    "amount": 0
+  }
+}

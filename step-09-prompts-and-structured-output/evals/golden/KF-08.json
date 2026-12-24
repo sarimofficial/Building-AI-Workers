@@ -1,0 +1,44 @@
+{
+  "id": "KF-08",
+  "company": "karachi-foods",
+  "about": "A normal bill with two lines.",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-2008",
+    "orderDate": "2026-12-01",
+    "lines": [
+      { "sku": "TURM-1", "description": "Turmeric powder, 1 kg, carton of 12", "quantity": 20, "unitPrice": 8400 },
+      { "sku": "CUMIN-1", "description": "Cumin seed, 1 kg, carton of 12", "quantity": 15, "unitPrice": 15600 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-508",
+      "receivedDate": "2026-12-04",
+      "lines": [
+        { "sku": "TURM-1", "quantityReceived": 20 },
+        { "sku": "CUMIN-1", "quantityReceived": 15 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SSH-226",
+    "poNumber": "KF-2008",
+    "invoiceDate": "2026-12-05",
+    "lines": [
+      { "sku": "TURM-1", "description": "Turmeric powder, 1 kg, carton of 12", "quantity": 20, "unitPrice": 8400 },
+      { "sku": "CUMIN-1", "description": "Cumin seed, 1 kg, carton of 12", "quantity": 15, "unitPrice": 15600 }
+    ],
+    "total": 402000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 402000
+  }
+}

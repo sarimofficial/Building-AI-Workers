@@ -1,0 +1,41 @@
+{
+  "id": "KF-02",
+  "company": "karachi-foods",
+  "about": "Planted in step 1. Oil ordered at 11,600 and billed at 12,200.",
+  "supplier": {
+    "id": "S-102",
+    "name": "Pak Oil Traders"
+  },
+  "order": {
+    "poNumber": "KF-2002",
+    "orderDate": "2026-11-23",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 50, "unitPrice": 11600 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-502",
+      "receivedDate": "2026-11-27",
+      "lines": [
+        { "sku": "OIL-5", "quantityReceived": 50 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "POT-3301",
+    "poNumber": "KF-2002",
+    "invoiceDate": "2026-11-28",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 50, "unitPrice": 12200 }
+    ],
+    "total": 610000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "price_differs",
+    "amount": 0
+  }
+}

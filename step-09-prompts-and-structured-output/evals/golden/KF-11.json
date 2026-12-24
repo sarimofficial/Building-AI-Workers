@@ -1,0 +1,29 @@
+{
+  "id": "KF-11",
+  "company": "karachi-foods",
+  "about": "Planted in step 1. The sugar of MSD-5510 again, under a new number.",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "MSD-5547",
+    "poNumber": "KF-2005",
+    "invoiceDate": "2026-12-09",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 100, "unitPrice": 6900 }
+    ],
+    "total": 690000,
+    "notes": ""
+  },
+  "needs": [
+    "KF-05"
+  ],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "duplicate",
+    "amount": 0
+  }
+}

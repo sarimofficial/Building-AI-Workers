@@ -1,0 +1,44 @@
+{
+  "id": "LT-09",
+  "company": "lahore-traders",
+  "about": "A normal bill with two lines.",
+  "supplier": {
+    "id": "S-204",
+    "name": "Anarkali Dry Fruits"
+  },
+  "order": {
+    "poNumber": "LT-7009",
+    "orderDate": "2026-12-02",
+    "lines": [
+      { "sku": "RAISIN-1", "description": "Raisins, 1 kg, carton of 10", "quantity": 15, "unitPrice": 11000 },
+      { "sku": "WALN-1", "description": "Walnuts, 1 kg, carton of 10", "quantity": 6, "unitPrice": 27000 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-909",
+      "receivedDate": "2026-12-05",
+      "lines": [
+        { "sku": "RAISIN-1", "quantityReceived": 15 },
+        { "sku": "WALN-1", "quantityReceived": 6 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "ADF-083",
+    "poNumber": "LT-7009",
+    "invoiceDate": "2026-12-07",
+    "lines": [
+      { "sku": "RAISIN-1", "description": "Raisins, 1 kg, carton of 10", "quantity": 15, "unitPrice": 11000 },
+      { "sku": "WALN-1", "description": "Walnuts, 1 kg, carton of 10", "quantity": 6, "unitPrice": 27000 }
+    ],
+    "total": 327000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 327000
+  }
+}

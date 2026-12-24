@@ -1,0 +1,20 @@
+{
+  "about": "Written by npm run apply. What is live at the hosted worker: ids, versions and fingerprints, no keys. Don't edit it by hand.",
+  "host": "https://lsiw-step-07-agent.jhonehelton11.workers.dev",
+  "resources": {
+    "environment": {
+      "kind": "environment",
+      "name": "lsiw-step-07-environment",
+      "id": "env_55207eee315f48a7a99c",
+      "version": 1,
+      "hash": "1d8267b567df7373dc64991cf6319cd5ee368109610cc201e366ced7a00c5d3f"
+    },
+    "agent": {
+      "kind": "agent",
+      "name": "lsiw-step-07-ap-desk",
+      "id": "agent_3251a41cfc9b4d93b6f3",
+      "version": 1,
+      "hash": "6e016aed93b5ca2b64aac2e0dc21a9232da76e94d538db5e3f3d8bba83b3c315"
+    }
+  }
+}

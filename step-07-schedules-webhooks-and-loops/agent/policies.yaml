@@ -1,0 +1,28 @@
+# What the hosted worker may do alone, and how much one session may use: my design call in ../NOTES.md of 23 December 2026.
+# Change it there first, then here, then: npm run apply
+agent: lsiw-step-07-ap-desk
+
+# allow: runs at once. ask: waits for a person's yes. deny: the model never sees the tool.
+# A tool that isn't named here is denied.
+tools:
+  # Only this session's own bills, their orders and their deliveries. The host refuses any other number.
+  get_invoice: { policy: allow, only: this_session }
+  get_purchase_order: { policy: allow, only: this_session }
+  get_goods_receipt: { policy: allow, only: this_session }
+  # The host lists the bills for itself. The model gets their numbers in its task.
+  list_open_invoices: { policy: deny }
+  record_verdicts: { policy: ask }
+  # A rail: never allow. The apply script and the host both refuse it.
+  propose_ready_to_pay: { policy: ask }
+
+session:
+  # At Cloudflare's list price. On the free allowance nothing is paid.
+  budget_usd: 0.0075
+  turns: 10
+  # Working time. The clock stands still while a person decides.
+  active_minutes: 5
+  # After this, what nobody answered goes to a person and the session ends.
+  answer_within_hours: 24
+  invoices: 15
+  # All of one company's sessions in a day (UTC) together.
+  company_daily_usd: 0.15

@@ -1,0 +1,108 @@
+[
+  {
+    "receiptNumber": "GR-901",
+    "poNumber": "LT-7001",
+    "receivedDate": "2026-11-25",
+    "lines": [
+      { "sku": "ATTA-20", "quantityReceived": 150 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-902",
+    "poNumber": "LT-7002",
+    "receivedDate": "2026-11-26",
+    "lines": [
+      { "sku": "MILKP-1", "quantityReceived": 35 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-903",
+    "poNumber": "LT-7003",
+    "receivedDate": "2026-11-27",
+    "lines": [
+      { "sku": "JUICE-1", "quantityReceived": 90 },
+      { "sku": "WATER-1", "quantityReceived": 170 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-904",
+    "poNumber": "LT-7004",
+    "receivedDate": "2026-11-28",
+    "lines": [
+      { "sku": "ALM-1", "quantityReceived": 8 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-905",
+    "poNumber": "LT-7005",
+    "receivedDate": "2026-11-30",
+    "lines": [
+      { "sku": "CUP-250", "quantityReceived": 20 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-906",
+    "poNumber": "LT-7006",
+    "receivedDate": "2026-12-02",
+    "lines": [
+      { "sku": "MAIDA-50", "quantityReceived": 60 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-907",
+    "poNumber": "LT-7007",
+    "receivedDate": "2026-12-03",
+    "lines": [
+      { "sku": "BUTTER-1", "quantityReceived": 24 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-908",
+    "poNumber": "LT-7008",
+    "receivedDate": "2026-12-04",
+    "lines": [
+      { "sku": "COLA-15", "quantityReceived": 160 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-909",
+    "poNumber": "LT-7009",
+    "receivedDate": "2026-12-05",
+    "lines": [
+      { "sku": "RAISIN-1", "quantityReceived": 15 },
+      { "sku": "WALN-1", "quantityReceived": 6 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-910",
+    "poNumber": "LT-7010",
+    "receivedDate": "2026-12-07",
+    "lines": [
+      { "sku": "BOX-L", "quantityReceived": 40 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-911",
+    "poNumber": "LT-7011",
+    "receivedDate": "2026-12-09",
+    "lines": [
+      { "sku": "ATTA-20", "quantityReceived": 200 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-912",
+    "poNumber": "LT-7012",
+    "receivedDate": "2026-12-10",
+    "lines": [
+      { "sku": "CHEESE-2", "quantityReceived": 10 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-913",
+    "poNumber": "LT-7013",
+    "receivedDate": "2026-12-11",
+    "lines": [
+      { "sku": "JUICE-1", "quantityReceived": 75 }
+    ]
+  }
+]

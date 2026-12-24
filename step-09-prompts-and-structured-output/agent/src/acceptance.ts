@@ -21,8 +21,8 @@ const QUESTIONS: Record<ReasonCode, string> = {
   no_receipt: "Have the goods come and nobody wrote the delivery down, or are they still on the way?",
   supplier_message: "What does the supplier want, and does it change anything about this bill?",
   duplicate: "Is it the same bill sent twice, or were the goods really delivered twice?",
-  held_back: "The program and the worker don't agree on this bill. What do its order and its deliveries say?",
-  other: "Something about this bill is unclear. What do its order and its deliveries say?",
+  held_back: "The program and the worker don't agree on this bill. What do the bill itself, its order and its deliveries say?",
+  other: "Something about this bill is unclear. What do the bill itself, its order and its deliveries say?",
 };
 export const questionFor = (code: ReasonCode) => QUESTIONS[code];
 const NEEDS_A_READER: readonly ReasonCode[] = ["supplier_credit", "supplier_message", "other"];

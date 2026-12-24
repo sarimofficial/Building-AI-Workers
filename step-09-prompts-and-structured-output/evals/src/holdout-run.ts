@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { AllowanceUsed } from "./allowance.ts";
 import { ENOUGH, holdoutCases } from "./holdout.ts";
 import { keyOf, RESULTS } from "./passes.ts";
 import { scoreAll } from "./score.ts";
@@ -34,8 +35,9 @@ export async function runHoldout({ version, to, fresh, say }: { version: string;
     writeFileSync(file, `${JSON.stringify(score, null, 1)}\n`);
     say(`holdout: done, ${Math.round(score.neurons)} neurons.`);
     return score;
-  } catch {
-    // The error itself could name a case.
+  } catch (error) {
+    // It says the same for every case. Any other error could name one.
+    if (error instanceof AllowanceUsed) throw error;
     throw new Error("The holdout run broke off. Run npm run eval again: what was done before it is saved.");
   }
 }

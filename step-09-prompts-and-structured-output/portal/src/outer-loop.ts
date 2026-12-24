@@ -51,8 +51,8 @@ export function checkWork({ work, batch }: Pick<SessionView, "work" | "batch">, 
     else if (line.held_back) {
       problems.push(
         line.worker_says === "needs a person"
-          ? `Invoice ${shown(line.invoice)}: you said "needs a person" without a reason that can be used. Say in words, without any figure, what is wrong, or look at its order and deliveries again.`
-          : `Invoice ${shown(line.invoice)}: the records don't agree with your verdict "${shown(line.worker_says)}". Look up its order and its deliveries again, and compare every line.`,
+          ? `Invoice ${shown(line.invoice)}: you said "needs a person" without a reason that can be used. Say in words, without any figure, what is wrong, or read the invoice with its notes, its order and its deliveries again.`
+          : `Invoice ${shown(line.invoice)}: the records don't agree with your verdict "${shown(line.worker_says)}". Read the whole invoice again, with its notes, then its order and its deliveries, and compare every line.`,
       );
     } else if (line.list_will_say !== "match" && !line.reason.trim()) problems.push(`Invoice ${shown(line.invoice)} is a "${line.list_will_say}" without a reason.`);
   }

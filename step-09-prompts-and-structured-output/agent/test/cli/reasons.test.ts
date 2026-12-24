@@ -194,6 +194,14 @@ it("tells the worker about a wrong decision and about wrong evidence, and doesn'
   for (const entry of [match, person]) expect(problemsWith(entry, bill, order, undefined)).toEqual([]);
 });
 
+it("sends the worker to the notes too, in the same words for every bill", () => {
+  // Golden case KF-22: every figure agrees, and only the supplier's note stops the bill.
+  const noted = problemsWith(match, { ...bill, notes: "Shukriya!" }, order, found({ notes: "Shukriya!" }));
+  expect(noted).toEqual([expect.stringContaining("with its notes")]);
+  expect(noted[0]).not.toContain("supplier_message");
+  expect(problemsWith(match, { ...bill, total: 110 }, order, found({ total: 110 }))[0]).toBe(noted[0]);
+});
+
 it("hands a wrong reason code back, without the right one", () => {
   const two: Finding = { ...price, also: ["total_wrong", "supplier_message"] };
   expect(checkReason({ ...mismatch, other_reasons: ["total_wrong"] }, two)).toBeUndefined();

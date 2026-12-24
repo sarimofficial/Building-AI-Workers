@@ -1,6 +1,7 @@
 import type { SessionEvent } from "../../agent/src/events.ts";
 import { SessionView } from "../../agent/src/events.ts";
 import { Browser, startWorld, type World } from "../../portal/matrix/world.ts";
+import { AllowanceUsed, saysAllowanceUsed } from "./allowance.ts";
 import { COMPANIES, type Case, type Company } from "./cases.ts";
 import { checkIsolation, type Isolation } from "./isolation.ts";
 import type { Answered } from "./score.ts";
@@ -73,7 +74,7 @@ export async function runWorker(cases: readonly Case[], { trials, to, mostNeuron
     const { calls, neurons } = relay.used();
     return { answers: done.flatMap((one) => one.answers), sessions: done.flatMap((one) => one.sessions), broken: done.flatMap((one) => one.broken), ...(isolated && { isolation: isolated }), neurons, modelCalls: calls };
   } catch (error) {
-    if (world && !quiet) console.error(`${world.fell().join("; ")}\n${world.lastWords()}`);
+    if (world && !quiet && !(error instanceof AllowanceUsed)) console.error(`${world.fell().join("; ")}\n${world.lastWords()}`);
     throw error;
   } finally {
     await world?.stop();
@@ -93,6 +94,7 @@ async function runCompany(world: World, company: Company, cases: Case[], trials:
     if (view.company !== browser.seat.companyId) throw new Error(`A session of ${company} ran for another company.`);
     const usage = events.find((event) => event.type === "session.usage");
     if (!usage || usage.type !== "session.usage") throw new Error(`Session ${view.id} has no usage.`);
+    if (view.stop_reason?.type === "failed" && saysAllowanceUsed(view.stop_reason.message)) throw new AllowanceUsed();
     if (brokeOff(view)) {
       const why = `${company}, run ${trial}, group ${batch}: ${JSON.stringify(view.stop_reason)}`;
       if (attempt === TRIES) throw new Error(`A session broke off ${TRIES} times. ${why}`);

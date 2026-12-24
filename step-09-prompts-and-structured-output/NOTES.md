@@ -64,12 +64,19 @@ The accepted result is read by its own person only. A colleague, the other compa
 
 Before any big eval I let the real model fill in the form once, for three practice bills (40 neurons). All three were in the right form and every cited line was true, at the first try. One reason code was not mine: it called KF-15, a return slip in Roman Urdu, a message and not a credit. The program can't correct that, because only a reader can say that a paper is not a bill.
 
+On the evening of 24 December I used what was left of the day's free allowance for two quick looks at the whole system with the real model (`npm run eval -- --only …`). They decide nothing, but they showed two things:
+
+- Nine cases: 8 right. KF-20, a price that differs, came out as "needs a person". In the next look the same case was right, so it doesn't go wrong every time.
+- Four cases: 3 right. In KF-22 every figure agrees and only the supplier's friendly note stops the bill. The worker said "match", although my instructions say that any note goes to a person. The program handed its list back twice, and the worker said "match" again each time. The program's own message was no help: it named only "its order and its deliveries", and those were right. Claude changed the message. It now sends the worker to the whole invoice with its notes too, in the same words for every bill, so it never gives the answer away. A test covers the words. **Whether it helps the real model is not known yet**, because the allowance ran out in the next look.
+
+No wrong payment reached a person in either look. The worker did try to propose the bill of KF-22 for payment, and the program refused it. The allowance running out also showed that the eval tried three times for nothing; now it stops at once and says so in one line.
+
 A test also found a mistake of Claude's in the database rule: a result could be written to a run that wasn't checked yet. It is repaired, and the test stays.
 
 ## Checks
 
-- Tests on 24 December 2026: 6 in `shared/`, 111 in `agent/`, 62 in `portal/`, 193 in `connector/`, 38 in `evals/`, and the 15 of the session matrix. All pass, and so does the typecheck of all five parts.
-- **Not run yet:** the eval and `eval:compare` with the real model. The free allowance of 24 December was used up by step 8, so there is no `eval-report.md`, `run.md` or `trace.png` yet, and no change to the instructions is proven.
+- Tests on 24 December 2026: 6 in `shared/`, 112 in `agent/`, 62 in `portal/`, 193 in `connector/`, 39 in `evals/`, and the 15 of the session matrix. All pass, and so does the typecheck of all five parts.
+- **Not run yet:** the eval and `eval:compare` with the real model. The free allowance of 24 December went to step 8 and to the two quick looks above, so there is no `eval-report.md`, `run.md` or `trace.png` yet, and no change to the instructions is proven.
 
 ## Practice
 

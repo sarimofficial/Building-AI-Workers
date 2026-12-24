@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { AGREEMENT, type Agreement, countAgreement, judgeVersion, readMarks } from "../src/agreement.ts";
+import { endPlainly } from "../src/allowance.ts";
 import { inTurns } from "../src/in-turns.ts";
 import { judge } from "../src/judge.ts";
 import { readTarget } from "../src/target.ts";
@@ -8,6 +9,7 @@ import { account } from "../src/workers-ai.ts";
 // Lets the judge mark the messages that the learner has marked, and saves how often they agree.
 //
 //   npm run judge
+endPlainly();
 const marks = readMarks();
 if (marks.length < 20) throw new Error(`There are ${marks.length} marks of the learner in judge/marks.json, and 20 are needed.`);
 const to = account();

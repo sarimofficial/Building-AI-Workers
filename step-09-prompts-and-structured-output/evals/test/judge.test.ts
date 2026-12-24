@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { AllowanceUsed, saysAllowanceUsed } from "../src/allowance.ts";
 import { countAgreement } from "../src/agreement.ts";
 import { goldenCases } from "../src/cases.ts";
 import { messagesOf } from "../src/clarity.ts";
@@ -25,6 +26,16 @@ test("the judge gets the message, the bill's number and the pile, and not the ri
   expect(asked[0]).not.toContain("glm");
   for (const part of ["POT-3301", "mismatch", "12,200"]) expect(asked[1]).toContain(part);
   for (const secret of ["KF-02", "price_differs"]) expect(asked[1]).not.toContain(secret);
+});
+
+test("a used-up allowance ends the work at once, and a busy model doesn't", async () => {
+  // Word for word what Cloudflare answered on 24 December 2026, without its request id.
+  const used = `{"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage.","code":4006}],"success":false,"result":{},"messages":[]}`;
+  let calls = 0;
+  await expect(judge(account, message, async () => (calls++, new Response(used, { status: 429 })))).rejects.toThrow(AllowanceUsed);
+  expect(calls).toBe(1);
+  expect(saysAllowanceUsed(`HTTP 429 ${used}`)).toBe(true);
+  expect(saysAllowanceUsed('HTTP 429 {"errors":[{"message":"Too many requests","code":3040}]}')).toBe(false);
 });
 
 test("a judge that is away for a moment is asked again, and a refusal is an error and no verdict", async () => {

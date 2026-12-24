@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { AllowanceUsed, saysAllowanceUsed } from "./allowance.ts";
 import { type Account, askModel } from "./workers-ai.ts";
 
 // Code scores what can be right or wrong. Whether a message is clear is the only thing left for a model to judge, and it is
@@ -55,6 +56,7 @@ export async function judge(to: Account, { invoice, decision, message }: Message
       const { prompt_tokens: tokensIn, completion_tokens: tokensOut } = result.usage;
       return { ...readVerdict(result.choices[0]!.message.content ?? ""), neurons: (tokensIn * JUDGE.neuronsPerMillionIn + tokensOut * JUDGE.neuronsPerMillionOut) / 1e6 };
     }
+    if (saysAllowanceUsed(text)) throw new AllowanceUsed();
     if (attempt === 3 || (response.status < 500 && response.status !== 429)) throw new Error(`The judge gave no answer: ${response.status} ${text.slice(0, 300)}`);
     await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
   }

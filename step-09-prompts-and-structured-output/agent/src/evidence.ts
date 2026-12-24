@@ -64,9 +64,12 @@ export function problemsWith(entry: TriageEntry, invoice: Invoice, records: Orde
   const { untrue, gaps } = checkEvidence(entry, invoice, records);
   const isRefused = entry.decision === "match" ? finding !== undefined : entry.decision === "mismatch" && !finding?.isMismatch;
   const reason = checkReason(entry, finding);
-  return [...(isRefused ? [`the records don't agree with your decision "${entry.decision}". Look up its order and its deliveries again, and compare every line`] : []), ...untrue, ...gaps, ...(reason ? [reason] : [])].slice(0, MOST_PROBLEMS);
+  return [...(isRefused ? [`the records don't agree with your decision "${entry.decision}". ${LOOK_AGAIN}`] : []), ...untrue, ...gaps, ...(reason ? [reason] : [])].slice(0, MOST_PROBLEMS);
 }
 const MOST_PROBLEMS = 6;
+// The same words for every bill, so they never say what is wrong. They name the notes too. When they named only the order
+// and the deliveries, a worker that had missed the supplier's note was sent to papers that were right (golden case KF-22).
+const LOOK_AGAIN = "Read the whole invoice again, with its notes, then its order and its deliveries, and go through your questions from the top";
 
 /** Whether the worker's reason codes are the ones the records show. Undefined: they are, or only a reader can say. */
 export function checkReason(entry: TriageEntry, finding: Finding | undefined): string | undefined {

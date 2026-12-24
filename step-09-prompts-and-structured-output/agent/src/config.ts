@@ -4,7 +4,12 @@
 export const MAX_REPLY_TOKENS = 8000;
 // A reply shorter than this is no use, so the session stops instead of asking for one.
 export const SMALLEST_USEFUL_REPLY_TOKENS = 500;
-export const MODEL_TIMEOUT_MS = 120_000;
+// The whole list for 15 bills is about 4,500 tokens, and on a slow day this model writes only 26 in a second. A call that is
+// given up counts as the most it can have cost, so it gets the time it needs. The session's own clock can still end it earlier.
+export const MODEL_TIMEOUT_MS = 240_000;
+
+// What a session still needs after its last list, to propose the matches (session.ts, #canListAgain).
+export const AFTER_THE_LIST_MS = 30_000;
 
 // The deadline for one try at one connector call. They usually take a second or two.
 export const CONNECTOR_TIMEOUT_MS = 20_000;

@@ -1,4 +1,4 @@
-import type { ReceiptLine, TriageEntry } from "../../shared/triage-result.ts";
+import type { ReasonCode, ReceiptLine, TriageEntry } from "../../shared/triage-result.ts";
 import { type Finding, paisas } from "./checks.ts";
 import { recordNumber } from "./record-number.ts";
 import type { Invoice, OrderRecords } from "./records.ts";
@@ -62,9 +62,16 @@ const isSame = (a: ReceiptLine, b: ReceiptLine) => a.receipt_number === b.receip
 /** Everything the worker has to correct in one entry, in words that it can be given back. The form is right by now. */
 export function problemsWith(entry: TriageEntry, invoice: Invoice, records: OrderRecords, finding: Finding | undefined): string[] {
   const { untrue, gaps } = checkEvidence(entry, invoice, records);
-  const isRefused = entry.decision === "match" ? finding !== undefined : entry.decision === "mismatch" && !finding?.isMismatch;
-  const reason = checkReason(entry, finding);
-  return [...(isRefused ? [`the records don't agree with your decision "${entry.decision}". ${LOOK_AGAIN}`] : []), ...untrue, ...gaps, ...(reason ? [reason] : [])].slice(0, MOST_PROBLEMS);
+  // Another decision has another reason too, so one sentence is enough.
+  const wrong = agrees(entry, finding) ? checkReason(entry, finding) : undefined;
+  return [...(agrees(entry, finding) ? [] : [`the records don't agree with your decision "${entry.decision}". ${LOOK_AGAIN}`]), ...untrue, ...gaps, ...(wrong ? [wrong] : [])].slice(0, MOST_PROBLEMS);
+}
+// My design call (../../NOTES.md): a mistake that is certain gets its code, and a person looks where there is doubt. So a
+// wrong figure is not something to be unsure about. Only that a paper is no bill at all, a reader knows better.
+function agrees({ decision, reason }: TriageEntry, finding: Finding | undefined): boolean {
+  if (decision === "match") return finding === undefined;
+  if (decision === "mismatch") return finding?.isMismatch === true;
+  return !finding?.isMismatch || reason === "supplier_credit";
 }
 const MOST_PROBLEMS = 6;
 // The same words for every bill, so they never say what is wrong. They name the notes too. When they named only the order
@@ -78,14 +85,18 @@ export function checkReason(entry: TriageEntry, finding: Finding | undefined): s
     // Whether it is a mismatch at all, the check of the verdict says.
     if (!finding?.isMismatch) return undefined;
     if (entry.reason !== finding.code) return `your reason "${entry.reason}" is not the first mistake that the records show. Go through the questions again from the top`;
-    const others = finding.also.filter((code) => code !== "supplier_message" && code !== "supplier_credit");
-    const same = new Set(entry.other_reasons).size === others.length && others.every((code) => (entry.other_reasons as string[]).includes(code));
-    return same ? undefined : "other_reasons are not the further mistakes that the records show. Compare every line, every quantity and the total";
+    const others: ReasonCode[] = finding.also.filter((code) => code !== "supplier_message" && code !== "supplier_credit");
+    const given: ReasonCode[] = entry.other_reasons;
+    const areRight = others.every((code) => given.includes(code)) && given.every((code) => others.includes(code) || finding.orAlso?.includes(code));
+    return areRight ? undefined : "other_reasons are not the further mistakes that the records show. Compare every line, every quantity and the total";
   }
   const { reason } = entry;
   // That a paper is no bill, only a reader can say, and the program doesn't argue.
   if (reason === "supplier_credit") return undefined;
-  const isCertain = finding && !finding.isMismatch;
-  if (isCertain ? reason === finding.code || (reason === "supplier_message" && finding.code === "supplier_credit") : reason === "other" || reason === "supplier_message") return undefined;
+  // Where the program found nothing, there is no note on the bill. But beside the goods it knows only some words, so it
+  // doesn't argue with a message that the worker saw there, and not with a plain doubt.
+  if (finding ? reason === finding.code : reason === "other" || reason === "supplier_message") return undefined;
+  // It takes a paper for a credit because of a word, and "no returns" has that word too. So it doesn't insist.
+  if (finding?.code === "supplier_credit" && (reason === "supplier_message" || finding.also.includes(reason))) return undefined;
   return `your reason "${reason}" is not what the records show. Go through the questions again from the top`;
 }

@@ -24,6 +24,8 @@ export const REASONS = {
   no_receipt: "needs a person",
   supplier_credit: "needs a person",
   supplier_message: "needs a person",
+  // What has no code of its own, such as more goods than were ordered.
+  other: "needs a person",
 } as const satisfies Record<string, Decision>;
 export type Reason = keyof typeof REASONS;
 

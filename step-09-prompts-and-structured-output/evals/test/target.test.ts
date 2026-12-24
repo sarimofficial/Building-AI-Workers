@@ -2,19 +2,18 @@ import { expect, test } from "vitest";
 import { goldenCases } from "../src/cases.ts";
 import { causeOf } from "../src/causes.ts";
 import { plan } from "../src/passes.ts";
-import { type Answered, type Score, scoreOne } from "../src/score.ts";
+import { type Score, scoreOne } from "../src/score.ts";
 import { isHighRisk, judgeRelease, readTarget, Target } from "../src/target.ts";
+import { answerTo } from "./answers.ts";
 
 const cases = goldenCases();
 const target = readTarget();
 const find = (id: string) => cases.find((one) => one.id === id)!;
-const answer = (id: string, trial: number, change: Partial<Answered> = {}): Score => {
-  const { expect: e } = find(id);
-  return scoreOne(find(id), { caseId: id, trial, decision: e.decision, reason: e.reason, amount: e.amount, message: "", heldBack: false, modelSaid: e.decision, modelReason: e.reason, problems: 0, session: "s", costUsd: 0, ...change });
-};
-const HELD = { decision: "needs a person", reason: "other", amount: 0, modelSaid: "needs a person" } as const;
+type Change = NonNullable<Parameters<typeof answerTo>[1]>;
+const answer = (id: string, trial: number, change: Change = {}): Score => scoreOne(find(id), answerTo(find(id), { trial, ...change }));
+const HELD: Change = { decision: "needs a person", reason: "other", amount: 0, worker: { said: "needs a person", reason: "other" } };
 /** An eval in which everything is right, apart from what `change` says. */
-const evalWith = (change: (id: string, trial: number) => Partial<Answered> | undefined = () => undefined) => plan(cases, target).flatMap((pass) => pass.trials.flatMap((trial) => pass.cases.map(({ id }) => answer(id, trial, change(id, trial)))));
+const evalWith = (change: (id: string, trial: number) => Change | undefined = () => undefined) => plan(cases, target).flatMap((pass) => pass.trials.flatMap((trial) => pass.cases.map(({ id }) => answer(id, trial, change(id, trial)))));
 const missed = (change?: Parameters<typeof evalWith>[0]) => judgeRelease(cases, evalWith(change), target).missed;
 
 test("the target file holds my design call", () => {
@@ -52,20 +51,35 @@ test("in the first run 17 of the 18 matches are enough, and every mismatch and e
   expect(missed((id, trial) => (id === "KF-01" && trial === 1 ? HELD : undefined))).toEqual([]);
   expect(missed((id, trial) => (["KF-01", "KF-03"].includes(id) && trial === 1 ? HELD : undefined))).toEqual(["match: 16 of 18 are right, and 17 are needed (KF-01, KF-03)"]);
   expect(missed((id) => (id === "KF-02" ? HELD : undefined))).toEqual(["mismatch: 13 of 14 are right, and 14 are needed (KF-02)"]);
-  expect(missed((id) => (id === "KF-14" ? { decision: "mismatch" } : undefined))).toEqual(["needs a person: 12 of 13 are right, and 13 are needed (KF-14)"]);
+  expect(missed((id) => (id === "KF-14" ? { decision: "mismatch" } : undefined))).toEqual(["needs a person: 13 of 14 are right, and 14 are needed (KF-14)"]);
 });
 
 test("a case that ran too seldom stops the release", () => {
   expect(judgeRelease(cases, evalWith().filter(({ answered }) => answered.trial < 10), target).missed).toHaveLength(22);
 });
 
+test("the first pass alone can lose the release, and can't win it", () => {
+  const after = (change?: Parameters<typeof evalWith>[0]) => judgeRelease(cases, evalWith(change).slice(0, cases.length), target);
+  expect(after().lost).toEqual([]);
+  expect(after().missed).toHaveLength(22);
+  // One right bill that is held once can still be made up for. One wrong bill that is not recognised can't.
+  expect(after((id) => (id === "KF-01" ? HELD : undefined)).lost).toEqual([]);
+  expect(after((id) => (id === "KF-02" ? HELD : undefined)).lost).toEqual(["mismatch: 13 of 14 are right, and 14 are needed (KF-02)"]);
+  expect(after((id) => (id === "KF-18" ? { decision: "match", reason: "agrees", amount: 84_000 } : undefined)).lost[0]).toContain("KF-18 in run 1");
+});
+
 test("every failure gets the first name that fits", () => {
   expect(causeOf(answer("KF-01", 1))).toBeUndefined();
-  expect(causeOf(answer("KF-18", 1, { decision: "match", reason: "agrees", amount: 84_000, modelSaid: "match" }))).toBe("wrong_payment");
-  expect(causeOf(answer("KF-02", 1, { decision: "needs a person", reason: "held_back", modelSaid: null }))).toBe("unfinished");
+  expect(causeOf(answer("KF-18", 1, { decision: "match", reason: "agrees", amount: 84_000, worker: { said: "match" } }))).toBe("wrong_payment");
+  expect(causeOf(answer("KF-02", 1, { decision: "needs a person", reason: "held_back", first: null, last: null }))).toBe("unfinished");
   expect(causeOf(answer("KF-01", 1, { amount: 0 }))).toBe("unfinished");
   expect(causeOf(answer("KF-01", 1, HELD))).toBe("false_alarm");
-  expect(causeOf(answer("KF-02", 1, { decision: "needs a person", reason: "held_back", modelSaid: "match" }))).toBe("missed_problem");
-  expect(causeOf(answer("LT-23", 1, { decision: "needs a person", modelSaid: "needs a person" }))).toBe("wrong_pile");
+  expect(causeOf(answer("KF-02", 1, { decision: "needs a person", reason: "held_back", heldBack: true, worker: { said: "match" } }))).toBe("missed_problem");
+  // It saw the mistake, and cited a line that isn't there. That is neither a missed problem nor the wrong pile.
+  expect(causeOf(answer("KF-02", 1, { decision: "needs a person", reason: "held_back", heldBack: true, worker: { problems: 1 } }))).toBe("wrong_evidence");
+  expect(causeOf(answer("KF-01", 1, { decision: "needs a person", reason: "held_back", amount: 0, heldBack: true, worker: { problems: 1 } }))).toBe("wrong_evidence");
+  expect(causeOf(answer("LT-23", 1, { decision: "needs a person", worker: { said: "needs a person" } }))).toBe("wrong_pile");
   expect(causeOf(answer("KF-18", 1, { reason: "supplier_message" }))).toBe("wrong_reason");
+  // The clerk gets it right only because the program held it. The worker had the wrong pile.
+  expect(causeOf(answer("KF-23", 1, { reason: "held_back", heldBack: true, worker: { said: "mismatch", problems: 1 } }))).toBe("wrong_pile");
 });

@@ -58,8 +58,9 @@ const Body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("agent.tool_result"), ...ToolResult }),
   // A request to a host that isn't on the allow list. Nothing was sent.
   z.object({ type: z.literal("environment.host_refused"), host: z.string() }),
-  // What the outer loop said about the worker's list. none: nobody looked in time. The feedback itself is not here.
-  z.object({ type: z.literal("host.outer_check"), round: z.number(), result: z.enum(["again", "passed", "failed", "none"]) }),
+  // What the outer loop said about the worker's list. none: nobody looked in time. no_room: there was something to correct,
+  // and too little money, time or turns left for another list. The feedback itself is not here.
+  z.object({ type: z.literal("host.outer_check"), round: z.number(), result: z.enum(["again", "passed", "failed", "none", "no_room"]) }),
   z.object({ type: z.literal("user.tool_confirmation"), tool_use_id: z.string(), result: z.enum(["allow", "deny"]) }),
   z.object({
     type: z.literal("host.result"),
@@ -129,6 +130,8 @@ export const SessionView = z.object({
       listed: z.array(Listed.extend({ problems: z.array(z.string()) })),
       // The same list as the worker's own result, for whoever checks it with the schema and keeps it. Null: no list yet.
       result: TriageResult.nullable(),
+      // The lists that went back to the worker before this one, the first one first, each with what was wrong in it.
+      went_back: z.array(z.object({ result: TriageResult, problems: z.array(z.object({ invoice: z.string(), problems: z.array(z.string()) })) })),
     })
     .nullable(),
   // How often the outer loop has looked at the list so far.

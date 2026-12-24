@@ -17,7 +17,7 @@ The first version with a file of its own. Until step 08 the text stood in `agent
 
 **What is new in it**
 
-- The worker hands in one result with `submit_triage`: a decision, a reason code, the order and receipt lines it compared, the amounts, a message and, for a person, a question. Before, it gave only a verdict.
+- The worker hands in one result with `submit_triage`: a decision, a reason code, the order and receipt lines it compared, the amounts, a message and, for a person, a question. Before, it gave a verdict, and a reason only for a credit, a message or a doubt.
 - Every question now ends in a reason code as well as a decision, so the worker has to say why.
 - Two questions are new: an order number that isn't found (c), and an item that isn't on the order (e). Both codes were in the program already, and the worker wasn't told about them.
 - A bill with several mistakes has one main reason, in the order: not on the order, price, quantity, total. The others go into `other_reasons`. This is my design call for step 09 (`../../NOTES.md`).

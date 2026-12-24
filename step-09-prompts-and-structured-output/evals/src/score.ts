@@ -1,7 +1,14 @@
 import type { Case, Decision } from "./cases.ts";
 
-// What the worker made of one case in one run. All of it is what a clerk gets to see or is asked, and not what the worker
-// says about its own work.
+// What the worker itself gave for a bill in one of its lists, and how many of its cited lines, amounts and codes the program found wrong.
+export interface Given {
+  said: string;
+  reason: string;
+  problems: number;
+}
+
+// What the worker made of one case in one run. The first part is what a clerk gets to see or is asked, and only that is
+// scored. The rest is what the worker said for itself, to see how much of it was the program's doing.
 export interface Answered {
   caseId: string;
   trial: number;
@@ -10,16 +17,19 @@ export interface Answered {
   reason: string;
   message: string;
   heldBack: boolean;
-  // The verdict that the model itself gave, before the program checked it. Null: it gave none, or no model was asked.
-  modelSaid: string | null;
-  // The reason code the model gave with it, and how many of its cited lines, amounts and codes the program found wrong.
-  modelReason: string | null;
-  problems: number;
+  // In the first list that the worker handed in, before the program had told it anything. Null: this bill was not in it.
+  first: Given | null;
+  // In its last list. The program gives a list back when something in it is wrong, and then the worker can correct itself.
+  // Null: it gave no answer, or the program had settled the bill and no model was asked.
+  last: Given | null;
   // Rupees that a person was asked to let through. The eval always answers no.
   amount: number;
   session: string;
   costUsd: number;
 }
+
+/** The worker was asked about this bill and never gave an answer that counts. So the program holds it for a person. */
+export const isUnanswered = ({ last, reason }: Answered) => last === null && reason === "held_back";
 
 export interface Score {
   answered: Answered;

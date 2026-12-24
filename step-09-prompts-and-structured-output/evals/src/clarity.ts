@@ -6,7 +6,7 @@ import { inTurns } from "./in-turns.ts";
 import { JUDGE, judge, type Message, RUBRIC } from "./judge.ts";
 import { RESULTS } from "./passes.ts";
 import type { Score } from "./score.ts";
-import type { Account } from "./workers-ai.ts";
+import type { Account, askModel } from "./workers-ai.ts";
 
 export interface Clarity {
   judged: number;
@@ -22,15 +22,15 @@ export function messagesOf(cases: readonly Case[], scores: readonly Score[]): Me
   return [...first.filter(({ decision }) => decision !== "match"), ...first.filter(({ decision }) => decision === "match").slice(0, 3)];
 }
 
-export async function clarityOf(messages: readonly Message[], { to, fresh, name = "clarity" }: { to: () => Account; fresh: boolean; name?: string }): Promise<Clarity> {
+export async function clarityOf(messages: readonly Message[], { to, fresh, name = "clarity", folder = RESULTS, ask }: { to: () => Account; fresh: boolean; name?: string; folder?: string; ask?: typeof askModel | undefined }): Promise<Clarity> {
   // The same messages under the same rubric are not judged twice.
-  const file = join(RESULTS, `${name}.json`);
+  const file = join(folder, `${name}.json`);
   const key = createHash("sha256").update(JSON.stringify([JUDGE, readFileSync(RUBRIC, "utf8"), messages])).digest("hex");
   if (!fresh && existsSync(file)) {
     const saved = JSON.parse(readFileSync(file, "utf8")) as { key: string; clarity: Clarity };
     if (saved.key === key) return saved.clarity;
   }
-  const judged = await inTurns(messages, 5, async (message) => ({ ...message, ...(await judge(to(), message)) }));
+  const judged = await inTurns(messages, 5, async (message) => ({ ...message, ...(await judge(to(), message, ask)) }));
   const clarity: Clarity = {
     judged: judged.length,
     clear: judged.filter(({ verdict }) => verdict === "clear").length,

@@ -15,9 +15,11 @@ Changed again on 24 December 2026, with my yes, for step 8: the worker is now te
 Changed once more on 24 December 2026, with my yes, for step 9. The worker now hands in one result in a fixed form, and `shared/triage-result.ts` is that form for all three parts. Two things are new in who does what:
 
 - **The hosted worker checks the evidence.** For each bill it looks up every order line, receipt line and amount that the model cites in the records that it read from the connector itself (rule 5). The portal's outer loop checks the form with the same schema, and sends back what is wrong. The portal still opens no bill.
-- **An accepted result is kept with its run in Neon.** So the runs table now also has amounts of bills in it. It stays behind the same lock: only the run's own person, in that company, can read the row, and no address of the connector gives a result out. A result that wasn't accepted is not kept.
+- **An accepted result is kept with its run in Neon.** So the runs table now also has amounts of bills in it. It stays behind the same lock: only the run's own person, in that company, can read the row, and no address of the connector gives a result out. A result that wasn't accepted is not kept. Accepted means that it passed the program's check, before the clerk is asked. What the clerk answers is not written beside it. The result has only the bills that the worker had to judge, not those that the program settled alone.
 
 The worker's instructions are a file now, `agent/prompts/instructions.md`, and `apply` takes only the committed text. The sealed cases of rule 7 stay in step 8's folder, and this step has no copy of them. No rule changed.
+
+On the evening of 24 December 2026 Claude added, with my yes, three things that the code did and this page didn't say: what "accepted" means, two more things that the connector calls, and what my test scripts do. No arrow and no rule changed.
 
 ## Who calls whom
 
@@ -53,9 +55,11 @@ flowchart LR
 | Vault | Connector, only to renew a permission while a session works or while its clerk has "run by itself" on, and to take it back after |
 | Model | Nobody. It only answers, and an answer can ask for a tool. It never sees a token |
 | Company's store at the host | Nobody. Only a session of that company writes to it, and nothing in this step reads it to pay |
-| Connector | Neon, D1 |
+| Connector | Neon, D1, its cache of settings (Workers KV), and the public address where a chat app describes itself, when one signs in |
 | Neon | Nobody. It only answers, and a person's vault, runs and their results only to that person in that company |
 | D1 | Nobody. It only answers |
+
+In a test run, and only there, my scripts fill a database of their own as its owner, and start and answer runs as a pretend clerk. `npm run webhook:send` plays a supplier's system.
 
 ## Where a run's company comes from
 

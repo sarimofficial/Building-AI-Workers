@@ -22,7 +22,7 @@ const agent = (name: string, propose = "ask") => ({
   mcp_servers: [{ name: "ap_connector", type: "url", url: `${CONNECTOR}/mcp` }],
   tools: [{ name: "propose_ready_to_pay", runs_on: "host" }],
   system: "Check the bills.",
-  policies: { tools: { propose_ready_to_pay: { policy: propose } }, session: { budget_usd: 0.0075, turns: 10, active_minutes: 5, answer_within_hours: 24, invoices: 15, company_daily_usd: 0.15 } },
+  policies: { tools: { propose_ready_to_pay: { policy: propose } }, session: { budget_usd: 0.012, turns: 10, active_minutes: 5, answer_within_hours: 24, invoices: 15, company_daily_usd: 0.15 } },
 });
 const made = async (response: Response) => ((await response.json()) as { resource: { id: string; version: number } }).resource;
 

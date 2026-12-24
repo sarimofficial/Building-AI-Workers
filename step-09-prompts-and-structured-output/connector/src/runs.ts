@@ -2,9 +2,9 @@ import type { Client } from "pg";
 import { z } from "zod";
 import { openBills } from "./bills-seen";
 
-// Whose vault is whose, and which session belongs to whom: the two lists that decide what a person may open. They hold
-// IDs only, no token and nothing from a bill. Every query names the company and the person itself, and row-level
-// security (db/migrations/0010) checks both once more.
+// Whose vault is whose, and which session belongs to whom: the two lists that decide what a person may open. No token is in
+// them. Since step 09 a run also keeps the worker's accepted result, which inbox.ts writes. Every query names the company
+// and the person itself, and row-level security (db/migrations/0010) checks both once more.
 
 export interface Owner {
   orgId: string;

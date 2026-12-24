@@ -23,7 +23,7 @@ const POLICIES: AgentConfig["policies"] = {
     submit_triage: { policy: "ask" },
     propose_ready_to_pay: { policy: "ask" },
   },
-  session: { budget_usd: 0.0075, turns: 10, active_minutes: 5, answer_within_hours: 24, invoices: 15, company_daily_usd: 0.15 },
+  session: { budget_usd: 0.012, turns: 10, active_minutes: 5, answer_within_hours: 24, invoices: 15, company_daily_usd: 0.15 },
 };
 const deskAgent = (): AgentConfig => ({
   name: fresh("lsiw-step-09-desk"),
@@ -58,6 +58,8 @@ const calls = (...list: [name: string, input: unknown][]): Reply => () => ({
   ...usage,
 });
 const says = (text: string): Reply => () => ({ requestId: "req", finishReason: "stop", message: { role: "assistant", content: text }, ...usage });
+// Eight thousand tokens, and still no end: half a list, of which nothing can be used.
+const cutOff: Reply = () => ({ requestId: "req", finishReason: "length", message: { role: "assistant", content: null }, inputTokens: 2000, outputTokens: 8000, cachedTokens: 0 });
 const breaks = (kind: ConstructorParameters<typeof ModelCallError>[0]): Reply => () => {
   throw new ModelCallError(kind, `pretend ${kind}`);
 };
@@ -304,6 +306,8 @@ describe("the policy: allow, ask or deny", () => {
     expect(end.stop_reason).toEqual({ type: "end_turn" });
     expect(end.questions).toEqual([]);
     expect(end.bills.filter((bill) => bill.invoice !== "MSD-5547").every((bill) => bill.verdict === "needs a person" && bill.reason === "not checked: a person said no to the worker's list")).toBe(true);
+    // Whoever said no needs no warning that most bills have no verdict.
+    expect(end.warning).toBeNull();
     expect(await s.desk.proposals()).toEqual([]);
   });
 
@@ -483,6 +487,21 @@ describe("the budget and the other stops", () => {
     expect(used.sent).toHaveLength(1);
   });
 
+  it("asks once more for a reply that had no end, and not a third time", async () => {
+    const s = await session({ model: [cutOff, verdicts(RIGHT), says("Done.")] });
+    expect(await s.run()).toMatchObject({ stop_reason: { type: "requires_action" }, questions: [{ tool: "submit_triage" }] });
+    expect(s.sent[1]!.messages.at(-1)).toMatchObject({ role: "user", content: expect.stringContaining("cut off") });
+    // Nothing of the half reply is in what the model reads next.
+    expect(s.sent[1]!.messages.filter((message) => message.role === "assistant")).toEqual([]);
+    const twice = await session({ model: [cutOff, cutOff, says("never")] });
+    expect((await twice.run()).stop_reason).toMatchObject({ type: "failed", message: expect.stringMatching(/cut off|money/) });
+    expect(twice.sent).toHaveLength(2);
+    // When the money was the reason, another try would only end sooner.
+    const poor = await session({ budgetUsd: 0.002, model: [cutOff, says("never")] });
+    expect((await poor.run()).stop_reason).toMatchObject({ type: "failed", message: expect.stringContaining("money") });
+    expect(poor.sent).toHaveLength(1);
+  });
+
   it("counts a call whose cost nobody knows as the most it can have cost", async () => {
     const late = await session({ model: [breaks("timeout"), says("Done.")] });
     await late.run();
@@ -500,11 +519,11 @@ describe("the budget and the other stops", () => {
         return result;
       });
     while ((await stored((state) => state.phase)) !== "model") await runDurableObjectAlarm(s.stub);
-    await stored((state) => void Object.assign(state, { attempt: 1, openCall: { turn: 1, attempt: 1, startedAt: new Date().toISOString(), worstUsd: 0.0074 } }));
+    await stored((state) => void Object.assign(state, { attempt: 1, openCall: { turn: 1, attempt: 1, startedAt: new Date().toISOString(), worstUsd: 0.0119 } }));
     await evictDurableObject(s.stub);
     await s.plugIn();
-    expect((await s.run()).stop_reason).toMatchObject({ type: "budget_reached", spent_usd: 0.0074 });
-    expect(of(await s.events(), "span.model_request_end")).toMatchObject([{ outcome: "cut_off", is_error: true, cost_usd: 0.0074 }]);
+    expect((await s.run()).stop_reason).toMatchObject({ type: "budget_reached", spent_usd: 0.0119 });
+    expect(of(await s.events(), "span.model_request_end")).toMatchObject([{ outcome: "cut_off", is_error: true, cost_usd: 0.0119 }]);
     expect(s.sent).toHaveLength(0);
   });
 
@@ -531,7 +550,8 @@ describe("the budget and the other stops", () => {
     const company = fresh("org");
     const agent = () => {
       const one = deskAgent();
-      one.policies.session.company_daily_usd = 0.01;
+      // Enough for one whole session, and for a small part of the next one.
+      one.policies.session.company_daily_usd = one.policies.session.budget_usd + 0.0025;
       return one;
     };
     const first = await session({ company, agent: agent(), model: [says("Done.")] });
@@ -582,7 +602,7 @@ describe("who may start a session, and for which company", () => {
   });
 
   it("refuses a bigger budget than the policy, and a second start", async () => {
-    expect((await session({ budgetUsd: 0.0076 })).started).toMatchObject({ ok: false, status: 400 });
+    expect((await session({ budgetUsd: 0.0121 })).started).toMatchObject({ ok: false, status: 400 });
     expect((await session({ budgetUsd: 0 })).started).toMatchObject({ ok: false, status: 400 });
     const s = await session({ model: [says("Done.")] });
     expect(await s.stub.start({ sessionId: s.id, agent: { id: "x", version: 1 }, environment: { id: "x", version: 1 }, vaultId: "x", trigger: "", batch: 1 })).toMatchObject({ ok: false, status: 409 });
@@ -703,6 +723,66 @@ describe("the outer loop looks at the list first (step 07)", () => {
     expect(await s.run()).toMatchObject({ proposals: [] });
   });
 
+  it("asks for another list only when money, time and turns are enough for it, and otherwise shows the clerk this one", async () => {
+    const wrong = verdicts({ ...RIGHT, "POT-3301": "match" });
+    const few = deskAgent();
+    few.policies.session.turns = 2;
+    const poor = await session({ outerLoop: true, budgetUsd: 0.0009, model: [wrong] });
+    // The list took three of the five minutes, so there is no time for a second one.
+    const slow = await session({ outerLoop: true, model: [(request) => ((slow.clock.ahead += 3 * MINUTE), wrong(request))] });
+    const short = await session({ outerLoop: true, agent: few, model: [wrong] });
+    for (const s of [poor, slow, short]) {
+      await s.run();
+      await s.stub.check({ result: "again", feedback: "Invoice POT-3301 is wrong." });
+      const asked = await s.run();
+      expect(asked).toMatchObject({ stop_reason: { type: "requires_action" }, outer_checks: 1, questions: [{ tool: "submit_triage" }] });
+      expect(asked.work!.listed.find((one) => one.invoice === "POT-3301")).toMatchObject({ held_back: true, problems: [expect.any(String)] });
+      expect(of(await s.events(), "host.outer_check")).toMatchObject([{ round: 1, result: "no_room" }]);
+      expect(s.sent).toHaveLength(1);
+    }
+  });
+
+  it("keeps a list that went back, and shows it to the clerk when no better one comes", async () => {
+    const s = await session({ outerLoop: true, model: [verdicts({ ...RIGHT, "POT-3301": "match" }), breaks("our_request")] });
+    await s.run();
+    await s.stub.check({ result: "again", feedback: "Invoice POT-3301 is wrong." });
+    const asked = await s.run();
+    expect(asked).toMatchObject({ stop_reason: { type: "requires_action" }, questions: [{ tool: "submit_triage" }] });
+    // Whoever looks later can see what the worker had said first.
+    expect(asked.work!.went_back).toMatchObject([{ problems: [{ invoice: "POT-3301", problems: [expect.stringContaining("don't agree")] }] }]);
+    await s.answerAll();
+    const end = await s.run();
+    // It says why it ended, and the clerk has every verdict that was there.
+    expect(end).toMatchObject({ status: "terminated", stop_reason: { type: "failed" }, proposals: [], warning: null });
+    expect(end.bills.filter((bill) => bill.held_back)).toMatchObject([{ invoice: "POT-3301" }]);
+    expect(end.bills.filter((bill) => bill.verdict === "match")).toHaveLength(MATCHES.length);
+  });
+
+  it("keeps the other verdicts of the first list when a second one has only one bill", async () => {
+    const s = await session({ outerLoop: true, model: [verdicts({ ...RIGHT, "POT-3301": "match" }), verdicts({ "IRM-1187": "match" }), breaks("our_request")] });
+    for (const feedback of ["Invoice POT-3301 is wrong.", "14 invoices are missing."]) {
+      await s.run();
+      await s.stub.check({ result: "again", feedback });
+    }
+    expect((await s.run()).work!.listed).toHaveLength(14);
+    await s.answerAll();
+    const end = await s.run();
+    expect(end.bills.filter((bill) => bill.held_back)).toMatchObject([{ invoice: "POT-3301" }]);
+    expect(end.bills.filter((bill) => bill.verdict === "match")).toHaveLength(MATCHES.length);
+  });
+
+  it("doesn't ask a second time when nobody answered for a day", async () => {
+    const s = await session({ outerLoop: true, model: [verdicts({ ...RIGHT, "POT-3301": "match" }), verdicts(RIGHT)] });
+    await s.run();
+    await s.stub.check({ result: "again", feedback: "Invoice POT-3301 is wrong." });
+    await s.run();
+    await s.stub.check({ result: "passed" });
+    expect((await s.run()).questions).toMatchObject([{ tool: "submit_triage" }]);
+    s.clock.ahead += 24 * HOUR + 1000;
+    await runDurableObjectAlarm(s.stub);
+    expect(await s.view()).toMatchObject({ status: "terminated", stop_reason: { type: "approval_expired" }, questions: [] });
+  });
+
   it("goes on to the person after 5 minutes when nobody checks, with the vault closed", async () => {
     const s = await session({ outerLoop: true, model: [verdicts(RIGHT), says("Done.")] });
     await s.run();
@@ -821,6 +901,52 @@ describe("a result that a program can trust (step 09)", () => {
     expect(await s.desk.proposals()).toEqual([]);
   });
 
+  it("says only the last word on a bill that was refused first and then handed in with the right evidence", async () => {
+    const lie = (result: TriageResult) => void entryOf(result, "IRM-1187").compared.receipt_lines.pop();
+    const s = await session({ model: [spoiled(lie), propose("IRM-1187"), verdicts(RIGHT), propose("IRM-1187"), says("Done.")] });
+    await s.run();
+    await s.answerAll();
+    // The new list reads differently, so the clerk is asked again.
+    expect((await s.run()).questions).toMatchObject([{ tool: "submit_triage" }]);
+    await s.answerAll();
+    expect((await s.run()).questions).toMatchObject([{ tool: "propose_ready_to_pay" }]);
+    await s.answerAll();
+    expect((await s.run()).proposals).toMatchObject([{ invoice: "IRM-1187", outcome: "approved" }]);
+  });
+
+  it("tells a worker that proposes too early to hand in its list first, and doesn't lose the bill or give the answer away", async () => {
+    const s = await session({ model: [propose("IRM-1187", "POT-3301"), verdicts(RIGHT), propose("IRM-1187"), says("Done.")] });
+    await s.run();
+    const answers = s.sent[1]!.messages.filter((message) => message.role === "tool").map((message) => message.content);
+    // The right bill and the wrong one get the same words.
+    expect(answers).toEqual([expect.stringContaining("no recorded decision on this invoice yet"), answers[0]]);
+    await s.answerAll();
+    expect((await s.run()).questions).toMatchObject([{ tool: "propose_ready_to_pay", invoice: "IRM-1187" }]);
+    await s.answerAll();
+    expect((await s.run()).proposals).toMatchObject([{ invoice: "IRM-1187", outcome: "approved" }]);
+  });
+
+  it("lets a reader see a credit for a whole open bill, and tells the clerk which bill it repeats", async () => {
+    const records = karachi();
+    const bill = records.invoices.find((one) => one.invoiceNumber === "IRM-1187")!;
+    records.invoices.push({ ...structuredClone(bill), invoiceNumber: "IRM-CN-9", invoiceDate: "2026-12-20", notes: "CREDIT NOTE. The whole lot came back to us." });
+    const s = await session({ records, outerLoop: true, model: [verdicts({ ...RIGHT, "IRM-CN-9": "needs a person" }, records)] });
+    const { settled, listed } = (await s.run()).work!;
+    expect(settled.map((one) => one.invoice)).toEqual(["MSD-5547"]);
+    expect(listed.find((one) => one.invoice === "IRM-CN-9")).toMatchObject({ code: "supplier_credit", problems: [], reason: expect.stringContaining("Besides, its goods and its total are those of IRM-1187") });
+    // The bill itself is still right. The clerk sees both in one list, before any question about a payment.
+    expect(listed.find((one) => one.invoice === "IRM-1187")).toMatchObject({ list_will_say: "match", problems: [] });
+  });
+
+  it("isn't misled by a space that the supplier typed after the order's number", async () => {
+    const records = karachi();
+    records.invoices.find((one) => one.invoiceNumber === "IRM-1187")!.poNumber = "KF-2001 ";
+    const s = await session({ records, outerLoop: true, model: [calls(["get_purchase_order", { po_number: "KF-2001" }], ["get_goods_receipt", { po_number: "KF-2001 " }]), verdicts(RIGHT)] });
+    const { listed } = (await s.run()).work!;
+    expect(s.sent[1]!.messages.filter((message) => message.role === "tool").every((message) => !message.content.includes("is_error"))).toBe(true);
+    expect(listed.find((one) => one.invoice === "IRM-1187")).toMatchObject({ list_will_say: "match", problems: [] });
+  });
+
   it("refuses a line of another company's order, and never read that company's records to know it", async () => {
     const [mine, theirs] = [fresh("org"), fresh("org")];
     const others = karachi();
@@ -852,8 +978,17 @@ describe("a result that a program can trust (step 09)", () => {
     records.invoices.find((one) => one.invoiceNumber === "IRM-1187")!.notes = "Please note our new bank account.";
     const s = await session({ records, outerLoop: true, model: [verdicts({ ...RIGHT, "IRM-1187": "needs a person" }, records)] });
     const listed = (await s.run()).work!.listed;
-    expect(listed.find((one) => one.invoice === "IRM-1187")).toMatchObject({ code: "supplier_message", held_back: false, question: "Who knows more about this bill?", warning: expect.stringContaining("a number you already had") });
+    expect(listed.find((one) => one.invoice === "IRM-1187")).toMatchObject({ code: "supplier_message", held_back: false, question: "The worker asks: Who knows more about this bill?", warning: expect.stringContaining("a number you already had") });
     expect(listed.filter((one) => one.list_will_say === "needs a person").every((one) => one.question)).toBe(true);
+    expect(listed.filter((one) => one.warning)).toHaveLength(1);
+  });
+
+  it("holds a bill when the supplier wrote beside its goods, although every figure agrees and the worker says match", async () => {
+    const records = karachi();
+    records.invoices.find((one) => one.invoiceNumber === "IRM-1187")!.lines[0]!.description += ". Payment naye account mein";
+    const s = await session({ records, outerLoop: true, model: [verdicts(RIGHT, records)] });
+    const listed = (await s.run()).work!.listed;
+    expect(listed.find((one) => one.invoice === "IRM-1187")).toMatchObject({ worker_says: "match", held_back: true, code: "supplier_message", warning: expect.stringContaining("a number you already had"), problems: [expect.stringContaining('your decision "match"')] });
     expect(listed.filter((one) => one.warning)).toHaveLength(1);
   });
 });

@@ -38,6 +38,7 @@ export interface Said {
 export interface Checks {
   problemOf: (invoice: Invoice) => Finding | undefined;
   evidenceOf: (entry: TriageEntry, invoice: Invoice) => Evidence;
+  warningOf: (invoice: Invoice) => string | undefined;
 }
 
 // The verdicts of one run, written down as the model reaches them, so a run that hits a limit keeps the work it did.
@@ -79,7 +80,9 @@ export class VerdictBook {
   lines(whyNotReached: string): TriageLine[] {
     return [...this.#invoices.values()].map((invoice) => {
       const said = this.#said.get(invoice.invoiceNumber);
-      return checkVerdict(invoice, said, this.#checks.problemOf(invoice), said && this.#checks.evidenceOf(said.entry, invoice), whyNotReached);
+      const line = checkVerdict(invoice, said, this.#checks.problemOf(invoice), said && this.#checks.evidenceOf(said.entry, invoice), whyNotReached);
+      // It stays beside the bill, whatever else is wrong with it.
+      return { ...line, warning: this.#checks.warningOf(invoice) };
     });
   }
 }

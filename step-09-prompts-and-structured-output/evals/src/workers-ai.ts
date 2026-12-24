@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { z } from "zod";
+import { MODEL_TIMEOUT_MS } from "../../agent/src/config.ts";
 import { neurons, PRICES } from "../../agent/src/prices.ts";
 
 // The evals ask the free models over Cloudflare's REST API, on this computer and in CI alike. The key can do nothing but
@@ -32,9 +33,11 @@ const Used = z.object({ prompt_tokens: z.number(), completion_tokens: z.number()
 const Reply = z.union([z.object({ result: z.object({ usage: Used }) }).transform(({ result }) => result.usage), z.object({ usage: Used }).transform(({ usage }) => usage)]);
 const Asked = z.strictObject({ model: z.literal(PRICES.model), input: z.record(z.string(), z.unknown()) });
 
-/** A door on this computer to the worker's model, and to no other. It counts what is used, and closes at `mostNeurons`. */
-export async function startRelay(to: Account, { mostNeurons, ask = askModel }: { mostNeurons: number; ask?: typeof askModel }) {
-  const used = { calls: 0, neurons: 0 };
+/** A door on this computer to the worker's model, and to no other. It counts what is used, and closes when `mostNeurons` came on top of `before`. */
+export async function startRelay(to: Account, { mostNeurons, before = { calls: 0, neurons: 0 }, ask = askModel }: { mostNeurons: number; before?: { calls: number; neurons: number }; ask?: typeof askModel | undefined }) {
+  // A run that goes on where it stopped goes on counting there too. The limit is for this start alone.
+  const used = { ...before };
+  const isFull = () => used.neurons - before.neurons >= mostNeurons;
   const server = createServer((request, response) => {
     const answer = (status: number, body: string, headers: Record<string, string> = {}) => void response.writeHead(status, { "content-type": "application/json", ...headers }).end(body);
     void (async () => {
@@ -42,10 +45,11 @@ export async function startRelay(to: Account, { mostNeurons, ask = askModel }: {
       for await (const part of request) parts.push(part as Buffer);
       const body = Asked.safeParse(JSON.parse(Buffer.concat(parts).toString("utf8")));
       if (request.method !== "POST" || !body.success) return answer(400, '{"error":"Only the worker\'s own model can be asked here."}');
-      if (used.neurons >= mostNeurons) return answer(400, `{"error":"This eval may use ${mostNeurons} neurons, and they are used up."}`);
+      if (isFull()) return answer(400, `{"error":"This eval may use ${mostNeurons} neurons, and they are used up."}`);
       used.calls++;
       const affinity = request.headers["x-session-affinity"];
-      const reply = await ask(to, body.data.model, body.data.input, { headers: typeof affinity === "string" ? { "x-session-affinity": affinity } : {} });
+      // The host is the one that gives up on a slow model, as it does online. So this waits a little longer than the host.
+      const reply = await ask(to, body.data.model, body.data.input, { headers: typeof affinity === "string" ? { "x-session-affinity": affinity } : {}, timeoutMs: MODEL_TIMEOUT_MS + 10_000 });
       const text = await reply.text();
       const usage = Reply.safeParse(jsonOf(text));
       if (usage.success) used.neurons += neurons({ inputTokens: usage.data.prompt_tokens, outputTokens: usage.data.completion_tokens });
@@ -58,12 +62,15 @@ export async function startRelay(to: Account, { mostNeurons, ask = askModel }: {
   return {
     url: `http://127.0.0.1:${port}/`,
     used: () => ({ ...used }),
+    isFull,
     stop: async () => {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
     },
   };
 }
+
+export type Relay = Awaited<ReturnType<typeof startRelay>>;
 
 function jsonOf(text: string): unknown {
   try {

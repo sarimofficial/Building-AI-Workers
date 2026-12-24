@@ -191,7 +191,8 @@ async function look(message: LookMessage, env: Env): Promise<void> {
     }
   }
   const stopped = view.status === "terminated" ? stoppedEarly(view) : undefined;
-  await finish("failed", [stopped, run.rounds > 0 && `after ${run.rounds} ${run.rounds === 1 ? "round" : "rounds"} of feedback`, problems.join(" ")].filter(Boolean).join(": "));
+  // The clerk reads this, and the problems are written for the worker.
+  await finish("failed", `${stopped ?? "the worker's list is not right. What the program says to it"}: ${problems.join(" ")}`);
 }
 
 const withResult = (view: SessionView) => {

@@ -23,7 +23,8 @@ import { DEPLOYED } from "../deployed.ts";
 import { cf } from "./d1.mjs";
 import { ALL, onDatabase } from "./tenant-databases.mjs";
 
-const PLACEHOLDER = "0".repeat(32);
+// The placeholders in deployed.ts are nearly all zeros, and no real ID is.
+const isPlaceholder = (id) => /^0{24}/.test(id);
 const ownerUrl = ownerUrlFromEnv(".env.migrate.deploy");
 
 let failed = false;
@@ -34,7 +35,7 @@ for (const tenant of ALL) {
     failed = true;
     continue;
   }
-  const updating = existingId !== PLACEHOLDER;
+  const updating = !isPlaceholder(existingId);
 
   const appUrl = onDatabase(await resetAppRole(ownerUrl, tenant.role), tenant.database);
   const { password } = appUrl;

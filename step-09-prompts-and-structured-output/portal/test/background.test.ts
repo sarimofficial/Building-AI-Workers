@@ -279,7 +279,7 @@ describe("the outer loop", () => {
       { round: 2, problems: [expect.stringContaining('Invoice INV-1: the records don\'t agree with your verdict "match"')] },
       { round: 3, problems: ["Invoice INV-1 is in your list 2 times. Give it once."] },
     ]);
-    expect(run).toMatchObject({ status: "failed", status_reason: "after 2 rounds of feedback: Invoice INV-1 is in your list 2 times. Give it once." });
+    expect(run).toMatchObject({ status: "failed", status_reason: "the worker's list is not right. What the program says to it: Invoice INV-1 is in your list 2 times. Give it once." });
     expect(world.checks.map(({ session, answer }) => [session, answer.result])).toEqual([[run.session_id, "again"], [run.session_id, "again"], [run.session_id, "failed"]]);
     expect(world.checks[0]!.answer.feedback).toBe("Invoice INV-2 is missing from your list.");
     expect(world.started).toHaveLength(1);

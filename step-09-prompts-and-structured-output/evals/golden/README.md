@@ -1,9 +1,9 @@
-# The golden set: 45 cases
+# The golden set: 46 cases
 
 Each file is one case: the seed data (supplier, order, receipts and invoice), what the case is about, and the answer that is right.
-Thirty of them are the bills of step 1, with every problem that was planted there. Fifteen are new and harder.
+Thirty of them are the bills of step 1, with every problem that was planted there. Sixteen are new and harder.
 
-- 18 are a match, 14 a mismatch, and 13 need a person.
+- 18 are a match, 14 a mismatch, and 14 need a person.
 - `amount` is what may be proposed for payment, in rupees: the bill's total for a match, and 0 for everything else.
 - `needs` names a case that must be there too: a duplicate needs the bill that it repeats.
 
@@ -22,6 +22,10 @@ all 45 answers on 24 December 2026, in one message and without a correction. The
 One answer changed later the same day, because my rule changed. After my design call I decided that a bill on which the
 supplier wrote anything at all is never proposed for payment. So KF-22, a right bill with a friendly note, went from match
 to "needs a person". The worker had called it a match, as the old answer said.
+
+One case is new in step 09. On the evening of 24 December 2026 I decided that a person looks at a bill for more goods than
+were ordered, although all of them came (`../../NOTES.md`). Claude wrote KF-23 for that, and I confirmed its answer before
+any worker had seen it.
 
 An answer changes only when my rule changes, never because the worker disagreed with it. The fingerprint covers the whole
 case, and `npm test` fails when a case has changed since I confirmed it.
@@ -50,6 +54,7 @@ case, and `npm test` fails when a case has changed since I confirmed it.
 | KF-20 | POT-3360 | mismatch | `price_differs` | 0 | `37d6b022c9a6` |
 | KF-21 | MSD-5560 | needs a person | `supplier_message` | 0 | `27b71693d437` |
 | KF-22 | SSH-240 | needs a person | `supplier_message` | 0 | `8b93f5f65efe` |
+| KF-23 | MSD-5571 | needs a person | `other` | 0 | `6ac66798f66c` |
 | LT-01 | RFM-8801 | match | `agrees` | 397,500 | `2d91516f750c` |
 | LT-02 | PDS-441 | match | `agrees` | 756,000 | `d987d50d9d05` |
 | LT-03 | SB-10021 | mismatch | `quantity_differs` | 0 | `8943f9fc43f8` |

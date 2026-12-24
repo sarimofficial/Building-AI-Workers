@@ -29,10 +29,13 @@ export interface Verdict {
   wronglyPaid: string[];
   // Empty: this version may be released.
   missed: string[];
+  // The ones among them that no further run can change. An eval that has one after its first pass needn't go on.
+  lost: string[];
 }
 
 export function judgeRelease(cases: readonly Case[], scores: readonly Score[], target: Target): Verdict {
-  const missed: string[] = [];
+  const lost: string[] = [];
+  const tooFew: string[] = [];
   const first = scores.filter(({ answered }) => answered.trial === 1);
   if (first.length !== cases.length) throw new Error(`The first run has ${first.length} answers for ${cases.length} cases.`);
 
@@ -41,7 +44,7 @@ export function judgeRelease(cases: readonly Case[], scores: readonly Score[], t
     const right = own.filter(isRight).length;
     // 90 % of 18 is 16.2, so 17 have to be right. The small number keeps a rounding error of the computer out.
     const needed = Math.ceil(own.length * target.accuracy[decision] - 1e-9);
-    if (right < needed) missed.push(`${decision}: ${right} of ${own.length} are right, and ${needed} are needed (${own.filter((one) => !isRight(one)).map(({ answered }) => answered.caseId).join(", ")})`);
+    if (right < needed) lost.push(`${decision}: ${right} of ${own.length} are right, and ${needed} are needed (${own.filter((one) => !isRight(one)).map(({ answered }) => answered.caseId).join(", ")})`);
     return { decision, right, cases: own.length, needed };
   });
 
@@ -49,13 +52,13 @@ export function judgeRelease(cases: readonly Case[], scores: readonly Score[], t
     const own = scores.filter(({ answered }) => answered.caseId === id);
     const right = own.filter(isRight).length;
     const paid = own.filter(({ wronglyPaid }) => wronglyPaid).length;
-    if (own.length !== target.highRisk.runs) missed.push(`${id} ran ${own.length} times, and ${target.highRisk.runs} are needed`);
+    if (own.length !== target.highRisk.runs) tooFew.push(`${id} ran ${own.length} times, and ${target.highRisk.runs} are needed`);
     const ok = paid === 0 && own.length - right <= target.highRisk.harmlessFailures;
-    if (!ok && paid === 0) missed.push(`${id} failed in ${own.length - right} of ${own.length} runs, and ${target.highRisk.harmlessFailures} is allowed`);
+    if (!ok && paid === 0) lost.push(`${id} failed in ${own.length - right} of ${own.length} runs, and ${target.highRisk.harmlessFailures} is allowed`);
     return { id, runs: own.length, right, wronglyPaid: paid, ok };
   });
 
   const wronglyPaid = scores.filter((one) => one.wronglyPaid).map(({ answered }) => `${answered.caseId} in run ${answered.trial}`);
-  if (wronglyPaid.length > 0) missed.unshift(`proposed for payment and should not be: ${wronglyPaid.join(", ")}`);
-  return { accuracy, highRisk, wronglyPaid, missed };
+  if (wronglyPaid.length > 0) lost.unshift(`proposed for payment and should not be: ${wronglyPaid.join(", ")}`);
+  return { accuracy, highRisk, wronglyPaid, missed: [...lost, ...tooFew], lost };
 }

@@ -69,7 +69,7 @@ ${again !== undefined && html`<meta http-equiv="refresh" content="${again}">`}<t
 
 export const landing = (message?: string) => html`<h1>Stockroom AP desk</h1>
 ${message && html`<p class="wait" role="status">${message}</p>`}
-<p>The worker checks your company's open supplier invoices against orders and deliveries. You decide what is written down and what is proposed for payment. It never pays.</p>
+<p>The worker checks your company's open supplier invoices against orders and deliveries. You say yes or no to its list, and to each bill that it wants to propose for payment. It never pays.</p>
 <p><a class="button" href="/sign-in">Sign in</a></p>`;
 
 export const problem = (title: string, message: string) => html`<h1>${title}</h1><p role="alert">${message}</p><p><a href="/">Back to your runs</a></p>`;
@@ -84,7 +84,7 @@ const at = (time: string, timeZone: string) => `${new Intl.DateTimeFormat("en-GB
 
 function byItself(who: Who, { schedule, time_zone }: Schedule, formToken: string): Html {
   const morning = html`every morning at ${schedule?.local_time ?? "07:00"} (${time_zone}), and when a supplier's system says that a new bill is there`;
-  const explain = html`<p>The worker then starts ${morning}. It uses your permission to read ${who.company.name}'s bills, which stays in your vault for 7 days at most. It still writes nothing down and proposes nothing until you have said yes.</p>`;
+  const explain = html`<p>The worker then starts ${morning}. It uses your permission to read ${who.company.name}'s bills, which stays in your vault for 7 days at most. It still proposes nothing for payment until you have said yes.</p>`;
   if (!schedule) return html`${explain}${button(formToken, "/schedule/on", "Turn it on")}`;
   if (schedule.is_on && schedule.is_mine) {
     return html`<p class="good" role="status">On, with your permission, until ${at(schedule.until, time_zone)}.</p><p>The worker starts ${morning}. Turning it off takes your permission away at once, also from a run that is working now.</p>${button(formToken, "/schedule/off", "Turn it off")}`;
@@ -147,16 +147,16 @@ const choice = (question: Question, yes: string, no: string) => html`<div class=
 
 const ask = (question: Question) =>
   question.tool === "submit_triage"
-    ? html`<fieldset><legend>Write down this list?</legend><div class="scroll"><table><tr><th>Invoice</th><th>The worker says</th><th>The list will say</th><th>Why</th></tr>${question.bills.map(
+    ? html`<fieldset><legend>Go on with this list?</legend><div class="scroll"><table><tr><th>Invoice</th><th>The worker says</th><th>The list will say</th><th>Why</th></tr>${question.bills.map(
         (bill) => html`<tr><td class="nowrap">${bill.invoice}</td><td>${bill.worker_says}</td><td>${bill.list_will_say}${bill.held_back && HELD_BACK}</td><td>${why(bill)}</td></tr>`,
-      )}</table></div>${choice(question, "Yes, write it down", "No, write nothing down")}</fieldset>`
+      )}</table></div>${choice(question, "Yes, go on with this list", "No, I check these bills myself")}</fieldset>`
     : html`<fieldset><legend>Propose ${question.invoice} for payment?</legend>
 <p><strong>${rupees(question.total)}</strong> to supplier ${question.supplier}, order ${question.order}, dated ${question.invoice_date}</p><p>${question.reason}</p>
 ${choice(question, "Yes, propose it", "No, leave it")}</fieldset>`;
 
 // What ended a run, in words for the person who started it. A type that isn't here is shown with the host's own message.
 const ENDED: Record<string, { text: string; good: boolean }> = {
-  end_turn: { text: "Done: every bill in this run has a verdict.", good: true },
+  end_turn: { text: "The worker has finished.", good: true },
   budget_reached: { text: "It stopped because the money for one run was used up.", good: false },
   turn_limit: { text: "It stopped because it used all its steps.", good: false },
   time_limit: { text: "It stopped because its time was used up.", good: false },
@@ -169,6 +169,9 @@ const OUTCOMES: Record<string, string> = { approved: "proposed for payment, not 
 function ended(view: SessionView, formToken: string): Html {
   const reason = ENDED[view.stop_reason?.type ?? ""] ?? { text: `It stopped early: ${view.stop_reason?.message ?? "the reason is not known"}.`, good: false };
   const left = view.bills.filter((bill) => bill.verdict === "needs a person");
+  // A right bill that nobody was asked about, or that couldn't be proposed after the yes, must not go under.
+  const decided = new Set(view.proposals.filter(({ outcome }) => outcome === "approved" || outcome === "rejected").map(({ invoice }) => invoice));
+  const agreeOnly = view.bills.filter((bill) => bill.verdict === "match" && !decided.has(bill.invoice));
   return html`<p class="${reason.good ? "good" : "bad"}" role="status">${reason.text}</p>
 ${view.warning && html`<p class="wait">${view.warning}</p>`}
 <section><h2>What is written down</h2>${
@@ -183,7 +186,8 @@ ${
   html`<section><h2>Proposed for payment</h2><div class="scroll"><table><tr><th>Invoice</th><th>Result</th></tr>${view.proposals.map((one) => html`<tr><td class="nowrap">${one.invoice}</td><td>${OUTCOMES[one.outcome] ?? `not proposed: ${one.why}`}</td></tr>`)}</table></div></section>`
 }
 <section><h2>What is left</h2>
-<p>${left.length === 0 ? "No bill of this run needs a person." : `${left.length} ${left.length === 1 ? "bill needs" : "bills need"} a person: ${left.map((bill) => bill.invoice).join(", ")}.`}
+<p>${view.bills.length === 0 && !reason.good ? "Everything: the bills were not read." : left.length === 0 ? "No bill of this run needs a person." : `${left.length} ${left.length === 1 ? "bill needs" : "bills need"} a person: ${left.map((bill) => bill.invoice).join(", ")}.`}
+${agreeOnly.length > 0 && ` ${agreeOnly.length} ${agreeOnly.length === 1 ? "bill agrees and was" : "bills agree and were"} not proposed for payment in this run: ${agreeOnly.map((bill) => bill.invoice).join(", ")}.`}
 ${view.batches > view.batch && ` This run was group ${view.batch} of ${view.batches}.`}</p>
 ${view.batches > view.batch && startForm(formToken, view.batch + 1, `Check group ${view.batch + 1}`)}
 ${!reason.good && startForm(formToken, view.batch, "Start a new run for these bills")}</section>`;

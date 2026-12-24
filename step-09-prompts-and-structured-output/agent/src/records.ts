@@ -8,6 +8,9 @@ import type { ConnectorTool } from "./resources.ts";
 // Rupees, with at most two decimals.
 const Money = z.number();
 
+// The supplier typed these. A space around a number is no part of it, and one with nothing in it was left out.
+const typed = (number: string | null) => number?.trim() || null;
+
 const OpenInvoice = z.object({ invoice_number: z.string(), supplier_id: z.string(), po_number: z.string().nullable(), invoice_date: z.iso.date() });
 const InvoicePage = z.object({ invoices: z.array(OpenInvoice), next_cursor: z.string().nullable() });
 // Everything on an invoice, notes included, is what the supplier wrote. It is data, never instructions.
@@ -21,9 +24,9 @@ const InvoiceAnswer = OpenInvoice.extend({
   invoice: {
     invoiceNumber: found.invoice_number,
     supplierId: found.supplier_id,
-    poNumber: found.po_number,
+    poNumber: typed(found.po_number),
     invoiceDate: found.invoice_date,
-    lines: found.lines.map(({ sku, description, quantity, unit_price }) => ({ sku, description, quantity, unitPrice: unit_price })),
+    lines: found.lines.map(({ sku, description, quantity, unit_price }) => ({ sku: typed(sku), description, quantity, unitPrice: unit_price })),
     total: found.total,
     notes: found.notes,
   },

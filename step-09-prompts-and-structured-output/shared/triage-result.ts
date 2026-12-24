@@ -74,6 +74,15 @@ export function triageJsonSchema(): Record<string, unknown> {
   return schema;
 }
 
+// A field in the wrong place is named when it is one of mine, for example a question on a match. Any other name could be a
+// supplier's words, so those are only counted.
+const MY_FIELDS = new Set(["decision", "reason", "other_reasons", "question", ...Object.keys(Bill), ...["order_lines", "receipt_lines", "billed", "to_pay"], ...Object.keys(OrderLine.shape), ...Object.keys(ReceiptLine.shape)]);
+function tooMany(keys: string[]): string {
+  const mine = keys.filter((key) => MY_FIELDS.has(key));
+  const strange = keys.length - mine.length;
+  return [...(mine.length > 0 ? [`${mine.join(" and ")} ${mine.length === 1 ? "doesn't" : "don't"} belong here`] : []), ...(strange > 0 ? [`${strange} field${strange === 1 ? "" : "s"} too many`] : [])].join(", and ");
+}
+
 /**
  * What is wrong with the form of a result, one line for each problem, so that whoever made it can correct exactly that.
  * It names places and my own words, and nothing that stood in the result.
@@ -81,7 +90,7 @@ export function triageJsonSchema(): Record<string, unknown> {
 export function problemsOf(error: z.ZodError, most = 5): string[] {
   const lines = error.issues.map((issue) => {
     const place = issue.path.map((part) => (typeof part === "number" ? `[${part}]` : `.${String(part)}`)).join("").replace(/^\./, "");
-    return `${place || "the result"}: ${issue.code === "unrecognized_keys" ? `${issue.keys.length} field${issue.keys.length === 1 ? "" : "s"} too many` : issue.message}`.slice(0, 200);
+    return `${place || "the result"}: ${issue.code === "unrecognized_keys" ? tooMany(issue.keys) : issue.message}`.slice(0, 200);
   });
   return lines.length > most ? [...lines.slice(0, most), `and ${lines.length - most} more like these`] : lines;
 }

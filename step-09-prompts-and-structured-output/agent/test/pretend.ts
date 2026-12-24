@@ -112,7 +112,8 @@ export function connector(companies: Record<string, Records>) {
       const found = records.invoices.find((i) => i.invoiceNumber === args.invoice_number && (args.supplier_id ?? i.supplierId) === i.supplierId);
       return found ? good({ ...row(found), notes: found.notes, status: "open", lines: lines(found.lines) }) : bad("No such invoice was found in your company.");
     }
-    const order = records.purchaseOrders.find((one) => one.poNumber === args.po_number);
+    // The real one takes a space off as well.
+    const order = records.purchaseOrders.find((one) => one.poNumber === String(args.po_number).trim());
     if (!order) return bad("No such order was found in your company.");
     if (tool === "get_purchase_order") return good({ po_number: order.poNumber, supplier_id: order.supplierId, supplier: order.supplierId, order_date: order.orderDate, lines: lines(order.lines) });
     const receipts = records.goodsReceipts.filter((one) => one.poNumber === order.poNumber);

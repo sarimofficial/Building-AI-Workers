@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { once } from "node:events";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,6 +26,16 @@ const STEP = join(import.meta.dirname, "../..");
 export const CONNECTOR = "http://localhost:8787";
 export const PORTAL = "http://localhost:8789";
 const BUDGET_USD = 0.000001;
+// Nobody listens here. A world without a relay of its own can't use the free allowance, not even by mistake, and its host
+// starts without a sign-in at Cloudflare.
+const NO_MODEL = "http://127.0.0.1:9/";
+const STATE = "step-09-matrix-";
+// What a run that was cut off left behind is older than this. One that has just started isn't.
+const isLeft = (startedMs: number) => startedMs < Date.now() - 3_600_000;
+
+// These only end a wait that would never end. On a busy computer one server needed almost a minute to start.
+const SERVER_STARTS_MS = 180_000;
+const SESSION_ENDS_MS = 150_000;
 
 // From the connector's own packages: the portal itself has no database.
 interface Db {
@@ -57,8 +68,16 @@ async function onDatabase<T>(url: string, work: (db: Db) => Promise<T>): Promise
 }
 const named = (url: string, database: string) => Object.assign(new URL(url), { pathname: `/${database}` }).toString();
 
-async function answers(url: string, logs: Record<string, string[]>): Promise<void> {
-  for (const until = Date.now() + 60_000; ; ) {
+/** A server of this test run ended by itself. Node can crash, and that says nothing about the code that is tested. */
+export class ServerFell extends Error {
+  constructor(which: readonly string[]) {
+    super(`A server ended by itself: ${which.join("; ")}`);
+  }
+}
+
+async function answers(url: string, logs: Record<string, string[]>, fell: readonly string[]): Promise<void> {
+  for (const until = Date.now() + SERVER_STARTS_MS; ; ) {
+    if (fell.length > 0) throw new ServerFell(fell);
     const ok = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) }).then(() => true, () => false);
     if (ok) return;
     if (Date.now() > until || JSON.stringify(logs).includes("error when starting dev server")) throw new Error(`${url} didn't start.`);
@@ -80,11 +99,15 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
   for (const url of [CONNECTOR, PORTAL, "http://localhost:8790"]) {
     if (await fetch(url, { signal: AbortSignal.timeout(2000) }).then(() => true, () => false)) throw new Error(`Something already runs at ${url}. Stop npm run dev first.`);
   }
-  const state = mkdtempSync(join(tmpdir(), "step-09-matrix-"));
+  // Bills, notes and verdicts lie in such a folder, in an eval also those of the sealed set.
+  for (const name of readdirSync(tmpdir()).filter((one) => one.startsWith(STATE))) {
+    const old = join(tmpdir(), name);
+    if (isLeft(statSync(old).mtimeMs)) rmSync(old, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 });
+  }
+  const state = mkdtempSync(join(tmpdir(), STATE));
   const workers: ChildProcess[] = [];
   const logs: Record<string, string[]> = {};
   const ownerUrl = settings("connector/.env.migrate").MIGRATION_DATABASE_URL!;
-  // The connector's tests sweep databases with this name when a run was cut off.
   const database = `stockroom_test_${Date.now()}_matrix`;
   const testUrl = named(ownerUrl, database);
   // A login of its own, with exactly the rights of the connector's. That one's password belongs to the connector that is
@@ -100,14 +123,28 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
     stopping = true;
     for (const { pid } of workers) {
       if (process.platform === "win32") spawnSync("taskkill", ["/pid", `${pid}`, "/T", "/F"]);
-      else if (pid) process.kill(-pid);
+      else
+        try {
+          process.kill(-pid!, "SIGKILL");
+        } catch {
+          // It had ended by itself.
+        }
     }
-    await onDatabase(ownerUrl, async (db) => {
-      await db.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
-      await db.query(`DROP ROLE IF EXISTS "${login}"`);
-    });
-    rmSync(state, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    // The next world needs the same three addresses, so wait until they are free.
+    await Promise.all(workers.map((worker) => (worker.exitCode === null && worker.signalCode === null ? once(worker, "exit") : undefined)));
+    process.off("SIGINT", stopped);
+    try {
+      await onDatabase(ownerUrl, async (db) => {
+        await db.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+        await db.query(`DROP ROLE IF EXISTS "${login}"`);
+      });
+    } finally {
+      rmSync(state, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    }
   };
+  // Ctrl+C ends the servers too, and leaves nothing behind either.
+  const stopped = () => void stop().finally(() => process.exit(130));
+  process.once("SIGINT", stopped);
   const start = (part: "connector" | "agent" | "portal", env: Record<string, string> = {}) => {
     // Only what a program needs to start: no key of the shell this runs in gets to the Workers.
     const plain = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(ANTHROPIC|CLAUDE|VITEST|NODE_ENV|WORKERS_AI|CLOUDFLARE_API)/.test(name)));
@@ -127,7 +164,7 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
     const dev = settings("connector/.env.dev") as Record<string, string>;
     const SHARED = "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE";
     start("connector", { ...dev, [SHARED]: loginUrl.href });
-    start("agent", agentEnv);
+    start("agent", { LSIW_AI_RELAY: NO_MODEL, ...agentEnv });
     start("portal");
 
     // Two at the same time: the bills' database, and the people and their companies.
@@ -135,7 +172,7 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
     const people_ = await Promise.all(people.map(async (person) => ({ person, ...(await personSql(person)) })));
     const [seats] = await Promise.all([
       (async () => {
-        await answers(`${CONNECTOR}/`, logs);
+        await answers(`${CONNECTOR}/`, logs, fell);
         const { clientSecret, sql } = portalClientSql(PORTAL, settings("portal/.dev.vars").PORTAL_CLIENT_SECRET);
         if (!clientSecret) throw new Error("portal/.dev.vars has no PORTAL_CLIENT_SECRET. First: npm run portal:create in ../connector.");
         // The server writes its own address into the database when it is first asked something.
@@ -153,13 +190,15 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
       onDatabase(ownerUrl, async (db) => {
         // What a run that was cut off left behind.
         const { rows } = await db.query("SELECT rolname FROM pg_roles WHERE rolname ~ '^stockroom_matrix_[0-9]+$'");
-        for (const { rolname } of rows as { rolname: string }[]) if (Number(rolname.split("_")[2]) < Date.now() - 3_600_000) await db.query(`DROP ROLE "${rolname}"`);
+        const { rows: databases } = await db.query("SELECT datname FROM pg_database WHERE datname ~ '^stockroom_test_[0-9]+_matrix$'");
+        for (const { datname } of databases as { datname: string }[]) if (isLeft(Number(datname.split("_")[2]))) await db.query(`DROP DATABASE IF EXISTS "${datname}" WITH (FORCE)`);
+        for (const { rolname } of rows as { rolname: string }[]) if (isLeft(Number(rolname.split("_")[2]))) await db.query(`DROP ROLE "${rolname}"`);
         await db.query(`CREATE ROLE "${login}" LOGIN PASSWORD '${loginUrl.password}' NOBYPASSRLS IN ROLE stockroom_app`);
         await db.query(`CREATE DATABASE "${database}"`);
       }).then(() => migrate(testUrl, { log: () => undefined })),
       (async () => {
         const { key, url } = hostSettings(true);
-        await answers(url, logs);
+        await answers(url, logs, fell);
         for (const { kind, config } of readFiles(true, instructions)) {
           const small = structuredClone(config) as { policies?: { session: { budget_usd: number } } };
           if (small.policies && budget === "nothing") small.policies.session.budget_usd = BUDGET_USD;
@@ -167,7 +206,7 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
           if (!response.ok) throw new Error(`The host refused the ${kind}: ${await response.text()}`);
         }
       })(),
-      answers(`${PORTAL}/`, logs),
+      answers(`${PORTAL}/`, logs, fell),
     ]);
     await onDatabase(testUrl, async (db) => {
       for (const slug of new Set(seats.map(({ company }) => company))) {
@@ -214,9 +253,12 @@ export async function startWorld(companies: { slug: "karachi-foods" | "lahore-tr
       records: <Row extends Record<string, unknown>>(sql: string) => onDatabase(testUrl, async (db) => (await db.query(sql)).rows as Row[]),
     };
   } catch (error) {
+    // A request to a server that is gone fails a moment before its end is noticed.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const gone = [...fell];
     await stop();
     console.error(lastWords());
-    throw error;
+    throw gone.length > 0 ? new ServerFell(gone) : error;
   }
 }
 export type World = Awaited<ReturnType<typeof startWorld>>;
@@ -296,7 +338,7 @@ export class Browser {
   }
   /** Looks at a run until its session has ended. */
   async ended(path: string): Promise<string> {
-    for (const until = Date.now() + 45_000; Date.now() < until; ) {
+    for (const until = Date.now() + SESSION_ENDS_MS; Date.now() < until; ) {
       const { html } = await this.go(path);
       if (html.includes("What is written down")) return html;
       if (!html.includes("http-equiv")) return html;

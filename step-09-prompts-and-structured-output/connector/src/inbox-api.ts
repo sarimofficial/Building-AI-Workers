@@ -46,7 +46,8 @@ const CheckedBody = RunBody.extend({
       problems: z.array(z.string().max(300)).max(60),
       status: z.enum(["passed", "failed"]).optional(),
       reason: Reason.optional(),
-      covered: z.array(z.string().max(64)).max(500).optional(),
+      // A supplier writes its own numbers, and nothing limits their length. The body as a whole has a limit.
+      covered: z.array(z.string()).max(500).optional(),
       more: z.boolean().optional(),
       // The same schema that the worker's tool and the portal's check use.
       result: TriageResult.optional(),

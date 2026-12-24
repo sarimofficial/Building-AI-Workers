@@ -2,8 +2,8 @@ import { DurableObject } from "cloudflare:workers";
 import { problemsOf, type TriageEntry, TriageResult } from "../../shared/triage-result.ts";
 import { handOver } from "./acceptance.ts";
 import { keyOf, planSession, toPerson, type Selection, type SessionPlan } from "./bills.ts";
-import { agreement, whyNotMatch, type Finding } from "./checks.ts";
-import { CALLS_PER_STEP, CHECK_WITHIN_MS, CONNECTOR_CALLS_AT_ONCE, MAX_REPLY_TOKENS, MODEL_TIMEOUT_MS, RETRY, SMALLEST_USEFUL_REPLY_TOKENS } from "./config.ts";
+import { agreement, orderOf, warningOn, whyNotMatch, type Finding } from "./checks.ts";
+import { AFTER_THE_LIST_MS, CALLS_PER_STEP, CHECK_WITHIN_MS, CONNECTOR_CALLS_AT_ONCE, MAX_REPLY_TOKENS, MODEL_TIMEOUT_MS, RETRY, SMALLEST_USEFUL_REPLY_TOKENS } from "./config.ts";
 import { Connector, ConnectorError, type ToolDefinition } from "./connector.ts";
 import { HostRefused, openDoor, type Fetch, type Send } from "./door.ts";
 import { ModelCallError } from "./errors.ts";
@@ -94,6 +94,10 @@ interface State {
   // A model call that is on its way, and the most it can cost. Saved before the call, so a step that is cut off can't lose the money.
   openCall: { turn: number; attempt: number; startedAt: string; worstUsd: number } | null;
   tokens: { input: number; output: number; cached: number };
+  // What the last reply took. Another list takes about the same as the one before.
+  lastReply: { outputTokens: number; ms: number } | null;
+  // One reply that was cut off at its longest has been asked for again. There is no third time.
+  askedShorter: boolean;
   definitions: ToolDefinition[];
   named: InvoiceName[];
   toRead: InvoiceName[];
@@ -105,6 +109,10 @@ interface State {
   messages: Message[];
   calls: Call[];
   said: [string, Said][];
+  // The lists that went back to the worker, the first one first.
+  wentBack: Call[];
+  // Set when the worker is done for, and a person still has to say yes or no to the last list it gave.
+  endsWith: StopReason | null;
   // A person said no to the list of verdicts. Then nothing more is recorded or proposed.
   listRefused: boolean;
   decisions: Decision[];
@@ -198,6 +206,8 @@ export class Session extends DurableObject<Env> {
       attempt: 0,
       openCall: null,
       tokens: { input: 0, output: 0, cached: 0 },
+      lastReply: null,
+      askedShorter: false,
       definitions: [],
       named: [],
       toRead: [],
@@ -209,6 +219,8 @@ export class Session extends DurableObject<Env> {
       messages: [{ role: "system", content: agent.system }, ...(agent.task.type === "text" ? [{ role: "user" as const, content: agent.task.text }] : [])],
       calls: [],
       said: [],
+      wentBack: [],
+      endsWith: null,
       listRefused: false,
       decisions: [],
       answerBefore: null,
@@ -256,7 +268,8 @@ export class Session extends DurableObject<Env> {
       bills: state.lines.map((line) => ({ ...reading(line), verdict: line.verdict, held_back: line.heldBack })),
       outer_checks: state.outerCheck.rounds,
       warning: state.warning,
-      proposals: state.decisions,
+      // The program's own no is not the last word when the worker came back with the same bill and a person was asked.
+      proposals: state.decisions.filter((one, i) => one.outcome !== "refused" || !state.decisions.slice(i + 1).some((later) => later.invoice === one.invoice)),
       answer: state.answer,
     };
   }
@@ -322,18 +335,32 @@ export class Session extends DurableObject<Env> {
 
   #checked(state: State, answer: OuterCheck | { result: "none" }): void {
     const { rounds } = state.outerCheck;
-    state.outerCheck = { on: answer.result === "again", rounds: rounds + 1, until: null };
-    this.#emit({ type: "host.outer_check", round: rounds + 1, result: answer.result });
+    const feedback = answer.result === "again" ? `The program checked your list, and nothing is recorded yet. ${answer.feedback} Correct this, and then give the whole list again with submit_triage.` : undefined;
+    const goesBack = feedback !== undefined && this.#canListAgain(state, feedback);
+    state.outerCheck = { on: goesBack, rounds: rounds + 1, until: null };
+    this.#emit({ type: "host.outer_check", round: rounds + 1, result: answer.result === "again" && !goesBack ? "no_room" : answer.result });
     state.status = "running";
     state.stop = null;
-    if (answer.result === "again") {
+    if (goesBack) {
       const startedAt = this.#time();
-      const feedback = `The program checked your list, and nothing is recorded yet. ${answer.feedback} Correct this, and then give the whole list again with submit_triage.`;
+      state.wentBack.push(...state.calls.filter((call) => call.name === "submit_triage" && call.state === "waiting").map((call) => ({ ...call })));
       if (state.calls.length === 0) state.messages.push({ role: "user", content: feedback });
-      for (const call of state.calls.filter((one) => one.state !== "done")) this.#finishCall(call, failed(call.name === "submit_triage" ? feedback : "Your list has to be right first."), startedAt);
+      for (const call of state.calls.filter((one) => one.state !== "done")) this.#finishCall(call, failed(call.name === "submit_triage" ? feedback : "Your list has to be right first. Give it again, and after that propose this one again."), startedAt);
       state.phase = state.calls.length === 0 ? "model" : "tools";
     } else state.phase = state.calls.length === 0 ? "end" : "tools";
     this.#emit({ type: "session.status_running" });
+  }
+
+  // Another list takes about what the last one took, and after it the matches still have to be proposed. Without room for
+  // both, the list stays as it is, and a person gets it with everything that the program found in it.
+  #canListAgain(state: State, feedback: string): boolean {
+    if (!state.lastReply) return true;
+    const { outputTokens, ms } = state.lastReply;
+    // The same high guess that #model makes before each call. What is let through here must not be stopped there.
+    const list = { inputTokens: estimateTokens([...state.messages, { role: "user", content: feedback }], this.#offered(state)), outputTokens };
+    const proposals = { inputTokens: list.inputTokens + estimateTokens(state.messages.slice(-1), []), outputTokens: SMALLEST_USEFUL_REPLY_TOKENS };
+    const hasMoney = state.spentUsd + dollars(list) + dollars(proposals) <= state.budgetUsd;
+    return hasMoney && this.#remainingMs(state) >= ms + AFTER_THE_LIST_MS && state.turns + 2 <= state.agent.policies.session.turns;
   }
 
   #waitForCheck(state: State): void {
@@ -413,6 +440,7 @@ export class Session extends DurableObject<Env> {
 
   // Does one step, and returns how long to wait before the next.
   async #step(state: State): Promise<number> {
+    if (state.endsWith) return this.#end(state, state.endsWith), 0;
     switch (state.phase) {
       case "list":
         await this.#lookUp(state, "open_invoices", async (connector) => {
@@ -497,6 +525,7 @@ export class Session extends DurableObject<Env> {
     this.#save(state);
 
     let reply: Awaited<ReturnType<CallModel>>;
+    const startedMs = this.outside.now();
     try {
       // The company in the key keeps two companies from ever sharing a cached prompt.
       reply = await this.outside.callModel({ model: state.agent.model, messages: state.messages, tools, maxReplyTokens, timeoutMs: Math.min(MODEL_TIMEOUT_MS, Math.ceil(remainingMs)), cacheKey: `ap-desk-${state.company}` });
@@ -514,6 +543,14 @@ export class Session extends DurableObject<Env> {
     state.tokens.input += reply.inputTokens;
     state.tokens.output += reply.outputTokens;
     state.tokens.cached += reply.cachedTokens;
+    state.lastReply = { outputTokens: reply.outputTokens, ms: this.outside.now() - startedMs };
+    if (reply.finishReason === "length" && maxReplyTokens === MAX_REPLY_TOKENS && !state.askedShorter) {
+      // Half a reply is no reply, so nothing of it is kept. Most of the time the model had lost its way, and finds it at the
+      // second try. In step 08 one such reply cost a clerk the verdicts on 11 bills.
+      state.askedShorter = true;
+      state.messages.push({ role: "user", content: "Your last reply was longer than a reply can be. It was cut off, and nothing of it was used. Give it again and keep it short: think briefly, and write each thing once." });
+      return 0;
+    }
     state.messages.push(reply.message);
 
     // Only "tool_calls" goes round again. Every other reason ends the session.
@@ -572,7 +609,8 @@ export class Session extends DurableObject<Env> {
   #isOurs(state: State, tool: string, input: Record<string, unknown>): boolean {
     const mine = state.plan?.mine ?? [];
     if (tool === "get_invoice") return mine.some((invoice) => invoice.invoiceNumber === input.invoice_number && (input.supplier_id === undefined || input.supplier_id === invoice.supplierId) && (input.year === undefined || String(input.year) === invoice.invoiceDate.slice(0, 4)));
-    return typeof input.po_number === "string" && mine.some((invoice) => invoice.poNumber === input.po_number);
+    const { po_number: asked } = input;
+    return typeof asked === "string" && mine.some(({ poNumber }) => poNumber !== null && poNumber === asked.trim());
   }
 
   async #tools(state: State): Promise<void> {
@@ -614,17 +652,18 @@ export class Session extends DurableObject<Env> {
     }
     const waiting = state.calls.filter((call) => call.state === "waiting");
     if (waiting.length > 0 && state.outerCheck.on) return this.#waitForCheck(state);
-    if (waiting.length > 0) {
-      state.status = "idle";
-      state.answerBefore = this.outside.now() + state.agent.policies.session.answer_within_hours * 3_600_000;
-      state.stop = { type: "requires_action", event_ids: waiting.map((call) => call.id), answer_before: new Date(state.answerBefore).toISOString() };
-      this.#emit({ type: "session.status_idle", stop_reason: state.stop });
-      return;
-    }
+    if (waiting.length > 0) return this.#askPerson(state, waiting);
     // Exactly one result for each call, matched by the model's own id.
     state.messages.push(...state.calls.map((call): Message => ({ role: "tool", tool_call_id: call.modelId, content: call.content })));
     state.calls = [];
     state.phase = "model";
+  }
+
+  #askPerson(state: State, waiting: Call[]): void {
+    state.status = "idle";
+    state.answerBefore = this.outside.now() + state.agent.policies.session.answer_within_hours * 3_600_000;
+    state.stop = { type: "requires_action", event_ids: waiting.map((call) => call.id), answer_before: new Date(state.answerBefore).toISOString() };
+    this.#emit({ type: "session.status_idle", stop_reason: state.stop });
   }
 
   // Returns the tool's result, or undefined when a person has to answer first.
@@ -646,6 +685,10 @@ export class Session extends DurableObject<Env> {
     if (call.name === "propose_ready_to_pay") {
       const input = ProposalInput.safeParse(call.input);
       if (!input.success) return failed("Give only invoice_number.");
+      // Too early is not refused. Otherwise a right bill would be lost here, and a wrong one would get its answer from the program
+      // before the worker had given its own.
+      const { invoice_number: number } = input.data;
+      if (this.#invoice(state, call) && !state.listRefused && !state.said.some(([said]) => said === number)) return failed("There is no recorded decision on this invoice yet. Give the whole list with submit_triage first, and after that propose this one again.");
       const refusal = await this.#whyNotPropose(state, call, input.data.invoice_number);
       if (refusal === undefined) return undefined;
       state.decisions.push({ invoice: this.#invoice(state, call) ? input.data.invoice_number : "not in this session", outcome: "refused", why: refusal });
@@ -669,10 +712,18 @@ export class Session extends DurableObject<Env> {
   // ---------- Verdicts and proposals ----------
 
   #findProblem(state: State, invoice: Invoice): Finding | undefined {
-    return state.recordsReadAt ? whyNotMatch(state.records, invoice) : { why: "the program has no records to check it against", code: "other", also: [], isMismatch: false };
+    if (!state.recordsReadAt) return { why: "the program has no records to check it against", code: "other", also: [], isMismatch: false };
+    const finding = whyNotMatch(state.records, invoice);
+    // The worker isn't told about other bills, so this is only for the clerk. There is always a finding: such a bill has a note.
+    const repeats = state.plan?.repeats.find(([key]) => key === keyOf(invoice));
+    return finding && repeats ? { ...finding, why: `${finding.why}. Besides, ${repeats[1]}` } : finding;
   }
   #book(state: State): VerdictBook {
-    return new VerdictBook(new Map((state.plan?.mine ?? []).map((invoice) => [invoice.invoiceNumber, invoice])), { problemOf: (invoice) => this.#findProblem(state, invoice), evidenceOf: (entry, invoice) => checkEvidence(entry, invoice, state.records) }, state.said);
+    return new VerdictBook(
+      new Map((state.plan?.mine ?? []).map((invoice) => [invoice.invoiceNumber, invoice])),
+      { problemOf: (invoice) => this.#findProblem(state, invoice), evidenceOf: (entry, invoice) => checkEvidence(entry, invoice, state.records), warningOf: (invoice) => warningOn(invoice, orderOf(state.records, invoice)) },
+      state.said,
+    );
   }
   #invoice(state: State, call: Call): Invoice | undefined {
     return state.plan?.mine.find((invoice) => invoice.invoiceNumber === call.input?.invoice_number);
@@ -694,11 +745,12 @@ export class Session extends DurableObject<Env> {
   async #whyNotPropose(state: State, call: Call, number: string): Promise<string | undefined> {
     const invoice = this.#invoice(state, call);
     if (!invoice) return "That invoice is not in this session.";
+    if (state.listRefused) return "A person said no to the list, so nothing in it is proposed.";
     const problem = this.#findProblem(state, invoice);
     if (problem) return `${number} is not a full match: ${problem.why}.`;
     const book = this.#book(state);
     const verdict = book.verdictOf(number);
-    if (verdict !== "match") return verdict ? `You recorded ${number} as ${verdict}, not as a match.` : `Your verdict on ${number} is not recorded.`;
+    if (verdict !== "match") return `${number} is recorded as ${verdict}, not as a match.`;
     const line = book.lines("not in the list").find((one) => one.invoiceNumber === number)!;
     if (line.heldBack) return `${number} was held back: ${line.reason}.`;
     const asked = state.decisions.some((made) => made.invoice === number && made.outcome !== "refused") || state.calls.some((one) => one !== call && one.state === "waiting" && one.input?.invoice_number === number);
@@ -779,7 +831,12 @@ export class Session extends DurableObject<Env> {
     const again = new Set(waiting.map((one) => one.invoice_number));
     const entries = [...state.said.filter(([number]) => !again.has(number)).map(([, { entry }]) => entry), ...waiting];
     const lines = this.#lines(state, entries);
-    return { listed: entries.map((entry, i) => ({ ...lines[i]!, problems: this.#problemsWith(state, entry) })), result: entries.length > 0 ? { invoices: entries } : null };
+    const went_back = state.wentBack.map((call) => {
+      const result = TriageResult.parse(call.input);
+      const problems = result.invoices.map((entry) => ({ invoice: entry.invoice_number, problems: this.#problemsWith(state, entry) }));
+      return { result, problems: problems.filter((one) => one.problems.length > 0) };
+    });
+    return { listed: entries.map((entry, i) => ({ ...lines[i]!, problems: this.#problemsWith(state, entry) })), result: entries.length > 0 ? { invoices: entries } : null, went_back };
   }
   // What the worker has to correct, although the form was right.
   #problemsWith(state: State, entry: TriageEntry): string[] {
@@ -805,16 +862,30 @@ export class Session extends DurableObject<Env> {
   // ---------- The end ----------
 
   #end(state: State, stop: StopReason): void {
+    // A list that went back is still better than none. When no other one came, a person gets the last one as it was, and
+    // the session ends after the answer. Asking for something better must never cost the clerk what was there already.
+    // But whoever left a list without an answer for a day is not asked again.
+    const last = state.wentBack.at(-1);
+    if (last && state.said.length === 0 && !state.listRefused && !state.endsWith && stop.type !== "approval_expired") {
+      state.endsWith = stop;
+      state.outerCheck = { ...state.outerCheck, on: false, until: null };
+      // A later list can have only the bills that were wrong. For the others, what the earlier one said still counts.
+      const entries = state.wentBack.flatMap((call) => TriageResult.parse(call.input).invoices);
+      const call = { ...last, input: { invoices: [...new Map(entries.map((entry) => [entry.invoice_number, entry])).values()] } };
+      state.calls = [call];
+      return this.#askPerson(state, [call]);
+    }
     for (const call of state.calls.filter((one) => one.state === "approved")) {
       state.decisions.push({ invoice: this.#invoice(state, call)!.invoiceNumber, outcome: "unchecked", why: "a person said yes, but the records couldn't be read again, so it was not proposed" });
       this.#finishCall(call, failed("The records couldn't be read again, so it was not proposed."), this.#time());
     }
-    const detail = stop.type === "end_turn" ? (state.listRefused ? "a person said no to the worker's list" : "the worker recorded no verdict") : stop.type === "budget_reached" ? "the session's budget was used up" : "message" in stop ? stop.message : "it stopped";
+    const detail = state.listRefused ? "a person said no to the worker's list" : stop.type === "end_turn" ? "the worker recorded no verdict" : stop.type === "budget_reached" ? "the session's budget was used up" : "message" in stop ? stop.message : "it stopped";
     const { plan } = state;
     const listed: [string, TriageLine][] = plan ? [...plan.settled, ...this.#book(state).lines(detail).map((line, index): [string, TriageLine] => [keyOf(plan.mine[index]!), line])] : state.named.map((one) => [keyOf(one), toPerson(one.invoiceNumber, detail)]);
     const { lines, warning } = handOver(plan ? plan.answersFor : state.named, keyOf, listed);
     state.lines = lines;
-    state.warning = [warning, !plan && state.agent.task.type === "open_invoices" ? "The session stopped before every open bill was read, so there can be more of them than this list shows." : undefined].filter(Boolean).join(" ") || null;
+    // Whoever said no to the list knows that nothing of it counts.
+    state.warning = [!state.listRefused && warning, !plan && state.agent.task.type === "open_invoices" ? "The session stopped before every open bill was read, so there can be more of them than this list shows." : undefined].filter(Boolean).join(" ") || null;
     state.stop = stop;
     state.status = "terminated";
     if (state.agent.task.type === "open_invoices") {

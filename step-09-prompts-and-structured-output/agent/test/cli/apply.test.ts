@@ -45,7 +45,7 @@ describe("the plan", () => {
     });
     const plan = await makePlan(wanted, lock, live, config);
     const text = formatPlan(plan, HOST);
-    expect(plan.changes.find((one) => one.key === "agent")!.lines.sort()).toEqual(["+ system | One more line.", "~ policies.session.budget_usd: 0.0075 -> 0.01", "~ policies.tools.submit_triage.policy: ask -> allow"]);
+    expect(plan.changes.find((one) => one.key === "agent")!.lines.sort()).toEqual(["+ system | One more line.", "~ policies.session.budget_usd: 0.012 -> 0.01", "~ policies.tools.submit_triage.policy: ask -> allow"]);
     expect(text).toContain("1 of 2 would change");
     expect(text).not.toContain("turns");
   });
@@ -97,7 +97,7 @@ describe("the reviewed files", () => {
       submit_triage: { policy: "ask" },
       propose_ready_to_pay: { policy: "ask" },
     });
-    expect(policies.session).toMatchObject({ budget_usd: 0.0075, answer_within_hours: 24 });
+    expect(policies.session).toMatchObject({ budget_usd: 0.012, answer_within_hours: 24 });
   });
 
   it("can't let a proposal through without a person, or name a tool without a policy", () => {

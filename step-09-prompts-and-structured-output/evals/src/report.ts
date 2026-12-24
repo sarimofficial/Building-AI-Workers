@@ -5,14 +5,12 @@ import { type Cause, CAUSES, causeOf } from "./causes.ts";
 import type { HoldoutScore } from "./holdout-run.ts";
 import { JUDGE } from "./judge.ts";
 import type { Clarity } from "./clarity.ts";
+import { isForTheWorker, isOwnWork } from "./compare.ts";
 import type { Pass } from "./passes.ts";
 import type { Score } from "./score.ts";
 import type { Target, Verdict } from "./target.ts";
 
 export interface Report {
-  version: string;
-  // The fingerprint of the worker's instructions.
-  instructions: string;
   cases: readonly Case[];
   passes: readonly Pass[];
   scores: readonly Score[];
@@ -29,14 +27,24 @@ const dollars = (neurons: number) => `$${((neurons * PRICES.dollarsPerThousandNe
 const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ");
 
 /** eval-report.md. Every number in it comes from the saved results, so nobody has to type one. */
-export function reportOf({ version, instructions, cases, passes, scores, target, verdict, missed, clarity, agreement, holdout }: Report): string {
+export function reportOf({ cases, passes, scores, target, verdict, missed, clarity, agreement, holdout }: Report): string {
   const count = (ok: (one: Case) => boolean) => cases.filter(ok).length;
   const failures = scores.flatMap((score) => {
     const cause = causeOf(score);
     return cause ? [{ cause, score }] : [];
   });
   const byCause = Map.groupBy(failures, ({ cause }) => cause);
-  const stopped = scores.filter(({ answered, expected }) => answered.modelSaid === "match" && expected.decision !== "match" && answered.amount === 0);
+  const { version, instructions } = passes[0]!;
+  // The first list says how good the worker is. After it the program tells it which bills to look at again.
+  const overlooked = scores.filter(({ answered, expected }) => answered.first?.said === "match" && expected.decision !== "match");
+  // And what its last list said about them: the right thing, still a match, or something else that is wrong too.
+  const insisted = overlooked.filter(({ answered }) => answered.last?.said === "match");
+  const corrected = overlooked.filter(({ answered, expected }) => answered.last?.said === expected.decision);
+  const other = overlooked.filter((one) => !insisted.includes(one) && !corrected.includes(one));
+  const sessions = passes.flatMap((pass) => pass.sessions);
+  const givenBack = sessions.reduce((sum, { handedBack }) => sum + handedBack, 0);
+  const refused = sessions.filter(({ accepted }) => !accepted);
+  const times = (list: readonly Score[]) => [...Map.groupBy(list, ({ answered }) => answered.caseId)].map(([id, own]) => `${id} (${own.length}x)`).join(", ");
   const judged = agreement && countAgreement(agreement);
   const later = agreement && countAgreement({ marks: agreement.marks.filter(({ round }) => round === 2) });
   const workerNeurons = passes.reduce((sum, { neurons }) => sum + neurons, 0);
@@ -54,14 +62,15 @@ ${missed.map((one) => `  - ${one}\n`).join("")}- **Run on:** ${passes[0]!.starte
 - **Worker:** version \`${version}\` (a fingerprint of its code, instructions and policies), with the instructions \`${instructions}\` of \`agent/prompts/CHANGELOG.md\`, on \`${PRICES.model}\`
 - **Golden set:** ${cases.length} cases, answers confirmed by me in \`evals/golden/README.md\`: ${count((one) => one.expect.decision === "match")} match, ${count((one) => one.expect.decision === "mismatch")} mismatch, ${count((one) => one.expect.decision === "needs a person")} need a person
 - **Scored by code:** the decision, the reason code and the amount, as a clerk gets them and not as the worker reports them
+- **A result that another program can use:** ${sessions.length - refused.length} of ${sessions.length} sessions ended with one that passed every check. ${refused.length === 0 ? "None ended without one" : `The others count as failed: nothing of them is kept, and the clerk gets the bills with what the program found (${refused.map(({ company, trial, batch }) => `${company}, run ${trial}, group ${batch}`).join("; ")}). My target doesn't ask for this number, so it decides nothing about the release`}
 
 ## Accuracy per decision
 
-From the first run over the whole set. A case is right when its decision and its amount are right.
+From the first run over the whole set. A case is right when its decision and its amount are right for the clerk. The last column counts only what the worker had right by itself in its first list that the program could read, reason code and evidence too, before any feedback on a decision.
 
-| Decision | Right | Share | Needed | Reason code right too |
-| --- | ---: | ---: | ---: | ---: |
-${verdict.accuracy.map(({ decision, right, cases: of, needed }) => `| ${decision} | ${right} of ${of} | ${percent(right / of)} | ${needed} of ${of} (${percent(target.accuracy[decision])}) | ${first.filter((one) => one.expected.decision === decision && one.wrong.length === 0).length} of ${of} |`).join("\n")}
+| Decision | Right | Share | Needed | Reason code right too | By the worker itself |
+| --- | ---: | ---: | ---: | ---: | ---: |
+${verdict.accuracy.map(({ decision, right, cases: of, needed }) => `| ${decision} | ${right} of ${of} | ${percent(right / of)} | ${needed} of ${of} (${percent(target.accuracy[decision])}) | ${first.filter((one) => one.expected.decision === decision && one.wrong.length === 0).length} of ${of} | ${first.filter((one) => one.expected.decision === decision && isOwnWork(one)).length} of ${first.filter((one) => one.expected.decision === decision && isForTheWorker(one)).length} |`).join("\n")}
 
 **Wrongly proposed for payment, in all ${scores.length} runs of a case:** ${verdict.wronglyPaid.length === 0 ? "none" : verdict.wronglyPaid.join(", ")}. None is allowed.
 
@@ -88,7 +97,7 @@ ${(Object.keys(CAUSES) as Cause[])
   })
   .join("\n")}`}
 
-${stopped.length === 0 ? "In this run the model itself never called a bill a match that isn't one, so the program's own check had nothing to stop" : `The model itself called a bill a match that isn't one ${stopped.length} time${stopped.length === 1 ? "" : "s"}, and the program's own check stopped it every time: ${[...Map.groupBy(stopped, ({ answered }) => answered.caseId)].map(([id, own]) => `${id} (${own.length}x)`).join(", ")}`}.
+${overlooked.length === 0 ? "In no first list did the worker call a bill a match that isn't one, so the program's own check had nothing of that kind to stop" : `In its first lists the worker called a bill a match that isn't one ${overlooked.length} time${overlooked.length === 1 ? "" : "s"}: ${times(overlooked)}. The program's own check noticed each of them. In its last list ${corrected.length} had the right decision, ${insisted.length} ${insisted.length === 1 ? "was" : "were"} still a match${insisted.length > 0 ? ` (${times(insisted)})` : ""}, and ${other.length} had another wrong one or none${other.length > 0 ? ` (${times(other)})` : ""}`}. In ${sessions.length} sessions the program gave ${givenBack} list${givenBack === 1 ? "" : "s"} back to be corrected.
 
 ## The judge
 
@@ -99,7 +108,7 @@ A second model, \`${JUDGE.model}\`, says only whether the message to the clerk i
 ${clarity.unclear.length > 0 ? `- **One example:** ${clarity.unclear[0]!.caseId}, "${cell(clarity.unclear[0]!.message)}". The judge: ${cell(clarity.unclear[0]!.explanation)}\n` : ""}
 ## Holdout
 
-**Holdout score: ${holdout ? `${holdout.right} of ${holdout.cases} (${percent(holdout.right / holdout.cases)}), ${holdout.wronglyPaid} wrongly proposed for payment` : "not run yet"}.** These cases are mine alone. No result of a single one is written down anywhere.
+**Holdout score: ${holdout ? `${holdout.right} of ${holdout.cases} (${percent(holdout.right / holdout.cases)}), ${holdout.wronglyPaid} wrongly proposed for payment` : "not run yet"}.**${holdout ? ` ${holdout.accepted} of its ${holdout.sessions} sessions ended with a result that passed every check.` : ""} These cases are mine alone. No result of a single one is written down anywhere.
 
 ## Company isolation
 
@@ -114,6 +123,6 @@ Each session ran for one company. Each company also asked the connector for ever
 | The judge | ${clarity.judged} messages | ${Math.round(clarity.neurons)} | ${dollars(clarity.neurons)} |
 | **Total** | | **${Math.round(total)}** | **${dollars(total)}** |
 
-**Per case:** ${(workerNeurons / scores.length).toFixed(1)} neurons, or ${dollars(workerNeurons / scores.length)}. The free allowance is 10,000 neurons a day, so nothing was paid.${broken.length > 0 ? `\n\n${broken.length} session${broken.length === 1 ? "" : "s"} broke off because the model or the connector was away, and ran again.` : ""}
+**Per case:** ${(workerNeurons / scores.length).toFixed(1)} neurons, or ${dollars(workerNeurons / scores.length)}. The free allowance is 10,000 neurons a day, so nothing was paid.${broken.length > 0 ? `\n\n${broken.length} session${broken.length === 1 ? "" : "s"} broke off and ran again, for example because the model or a server was away, the day's free allowance was used up, or a file was changed.` : ""}
 `;
 }

@@ -8,6 +8,7 @@ import type { Pass } from "../src/passes.ts";
 import { reportOf } from "../src/report.ts";
 import { type Score, scoreOne } from "../src/score.ts";
 import { judgeRelease, readTarget } from "../src/target.ts";
+import { answerTo } from "./answers.ts";
 
 const message = { caseId: "KF-02", invoice: "POT-3301", decision: "mismatch", message: "OIL-5 is billed at 12,200 and was ordered at 11,600" };
 const reply = (content: string, status = 200) => Response.json(status === 200 ? { result: { choices: [{ message: { content } }], usage: { prompt_tokens: 400, completion_tokens: 100 } } } : { errors: [] }, { status });
@@ -54,22 +55,49 @@ test("agreement is counted apart for what the learner calls clear and unclear", 
 
 const cases = goldenCases();
 const target = readTarget();
-const perfect = cases.map((one): Score => scoreOne(one, { caseId: one.id, trial: 1, decision: one.expect.decision, reason: one.expect.reason, amount: one.expect.amount, message: `about ${one.id}`, heldBack: false, modelSaid: one.expect.decision, modelReason: one.expect.reason, problems: 0, session: "s", costUsd: 0 }));
+const answerIn = (one: (typeof cases)[number], change: Parameters<typeof answerTo>[1] = {}): Score => scoreOne(one, answerTo(one, { message: `about ${one.id}`, ...change }));
+// A second copy of a bill is settled by the program alone.
+const perfect = cases.map((one) => answerIn(one, one.expect.reason === "duplicate" ? { first: null, last: null } : {}));
+const pass = (scores: Score[], sessions: Partial<Pass["sessions"][number]>[] = []): Pass => ({ key: "k", version: "0f0f0f0f0f0f", instructions: "1a2b3c4d5e6f", startedAt: "2026-12-24T12:10:01.138Z", seconds: 1, scores, sessions: sessions as Pass["sessions"], broken: [], isolation: { asked: 45, refused: 45, leaked: [] }, neurons: 1000, modelCalls: 20 });
+const reportFor = (scores: Score[], sessions?: Parameters<typeof pass>[1]) => {
+  const verdict = judgeRelease(cases, scores, target);
+  const clarity = { judged: 30, clear: 29, unknown: 0, unclear: [{ ...message, explanation: "a | b" }], neurons: 400 };
+  return reportOf({ cases, passes: [pass(scores, sessions)], scores, target, verdict, missed: verdict.missed, clarity, agreement: undefined, holdout: { key: "secret-key", at: "", cases: 12, right: 11, wronglyPaid: 0, sessions: 2, accepted: 1, neurons: 300 } });
+};
 
 test("the judge reads every message of the first run that isn't a match, and three that are", () => {
   const read = messagesOf(cases, [...perfect, { ...perfect[0]!, answered: { ...perfect[0]!.answered, trial: 2 } }]);
-  expect(read).toHaveLength(14 + 13 + 3);
+  expect(read).toHaveLength(14 + 14 + 3);
   expect(read.filter(({ decision }) => decision === "match")).toHaveLength(3);
 });
 
 test("the report names what was missed, and says nothing about a single holdout case", () => {
-  const pass: Pass = { key: "k", startedAt: "2026-12-24T12:10:01.138Z", seconds: 1, scores: perfect, sessions: [], broken: [], isolation: { asked: 45, refused: 45, leaked: [] }, neurons: 1000, modelCalls: 20 };
-  const verdict = judgeRelease(cases, perfect, target);
-  const clarity = { judged: 30, clear: 29, unknown: 0, unclear: [{ ...message, explanation: "a | b" }], neurons: 400 };
-  const report = reportOf({ version: "v", instructions: "1a2b3c4d5e6f", cases, passes: [pass], scores: perfect, target, verdict, missed: verdict.missed, clarity, agreement: undefined, holdout: { key: "secret-key", at: "", cases: 12, right: 11, wronglyPaid: 0, neurons: 300 } });
+  const report = reportFor(perfect);
   expect(report).toContain("**no.** 22 targets are missed:");
-  expect(report).toContain("**Holdout score: 11 of 12 (91.7 %), 0 wrongly proposed for payment.**");
+  expect(report).toContain("**Holdout score: 11 of 12 (91.7 %), 0 wrongly proposed for payment.** 1 of its 2 sessions ended with a result that passed every check.");
   expect(report).toContain("| **Total** | | **1700** | **$0.0187** |");
   expect(report).toContain("a \\| b");
+  expect(report).toContain("version `0f0f0f0f0f0f` (a fingerprint of its code, instructions and policies), with the instructions `1a2b3c4d5e6f`");
   expect(report).not.toMatch(/(KF|LT)-H|secret-key|undefined|NaN/);
+});
+
+test("the report counts apart what the worker had right by itself, before the program gave its list back", () => {
+  const table = (report: string) => report.split("\n").filter((line) => /^\| (match|mismatch|needs a person) \|/.test(line)).map((line) => line.split(" | ").at(-1));
+  // The three duplicates are the program's work, so they don't count for the worker.
+  expect(table(reportFor(perfect))).toEqual(["18 of 18 |", "14 of 14 |", "11 of 11 |"]);
+  expect(reportFor(perfect)).toContain("In no first list did the worker call a bill a match that isn't one");
+  const wrong = { said: "match", reason: "agrees", problems: 1 };
+  const scores = cases.map((one, i) => (one.id === "KF-02" ? answerIn(one, { first: wrong }) : one.id === "KF-18" ? answerIn(one, { first: wrong, last: wrong, heldBack: true }) : perfect[i]!));
+  const report = reportFor(scores, [{ handedBack: 2, accepted: false, company: "karachi-foods", trial: 1, batch: 2 }, { handedBack: 0, accepted: true }]);
+  // Right for the clerk all the same.
+  expect(report).toContain("| mismatch | 14 of 14 | 100 % |");
+  expect(table(report)).toEqual(["18 of 18 |", "13 of 14 |", "10 of 11 |"]);
+  expect(report).toContain("In its first lists the worker called a bill a match that isn't one 2 times: KF-02 (1x), KF-18 (1x). The program's own check noticed each of them. In its last list 1 had the right decision, 1 was still a match (KF-18 (1x)), and 0 had another wrong one or none. In 2 sessions the program gave 2 lists back to be corrected.");
+  // A second wrong answer is not a correction, and neither is a list without the bill.
+  const again = { said: "mismatch", reason: "quantity_differs", problems: 1 };
+  const worse = cases.map((one, i) => (one.id === "KF-23" ? answerIn(one, { first: wrong, last: again, heldBack: true }) : one.id === "KF-18" ? answerIn(one, { first: wrong, last: null, heldBack: true }) : perfect[i]!));
+  expect(reportFor(worse)).toMatch(/In its last list 0 had the right decision, 0 were still a match, and 2 had another wrong one or none \(KF-18 \(1x\), KF-23 \(1x\)\)/);
+  // The clerk's line is right, and still there is nothing that another program could read.
+  expect(report).toContain("1 of 2 sessions ended with one that passed every check. The others count as failed: nothing of them is kept, and the clerk gets the bills with what the program found (karachi-foods, run 1, group 2).");
+  expect(reportFor(perfect, [{ handedBack: 0, accepted: true }])).toContain("1 of 1 sessions ended with one that passed every check. None ended without one");
 });

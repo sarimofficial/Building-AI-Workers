@@ -110,3 +110,5 @@ Taken on 24 December 2026 with the practice-questions skill: Claude asked one qu
 ## Reflection
 
 - What I learned: Maine seekha ke product, worker aur insaan ki pehchan alag rakhni chahiye, kyunke agar sab ki ek hi pehchan ho to kisi ghalat action ke baad pata nahi chalta ke asal mein zimmedar kaun tha.
+- What was hard, and how I got past it: Portal, host aur connector ka connection live error dekh kar samajh aaya.
+- What I will learn next on my own: Automated tests likhna seekhna chahta hoon, khaas taur par doosri company ke data ko protect karne ke liye.

@@ -97,6 +97,8 @@ Each has a test that failed before the repair. Both repairs went online the same
 
 The first one also showed something good. In step 6 I couldn't see the repair for a browser that leaves halfway at work on the live portal. Here my second click made the browser drop the first page, and the portal still finished that answer and took the permission back.
 
+**Not done yet: a night of triggers.** The step asks for one, and I finished on the evening of 24 December 2026, before the first morning. The live timer is set to every 15 minutes, and both companies are turned on for 07:00 in Asia/Karachi, so their first morning runs are due on 25 December. Nobody has seen a morning run on the live portal. What there is: row S10 of the matrix, with the real timer and queue on my computer, where each company got one run with its own bills.
+
 ## Checks
 
 - Tests: 191 in `connector/`, 81 in `agent/`, 59 in `portal/`, and the 15 of the matrix. All pass, also after the two repairs above. One time before that, 67 of the connector's tests failed and the matrix couldn't start, because my computer didn't find the address of Neon for some minutes. The same code passed when Claude ran everything again.

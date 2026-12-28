@@ -85,6 +85,17 @@ No wrong payment reached a person in either look. The worker did try to propose 
 
 A test also found a mistake of Claude's in the database rule: a result could be written to a run that wasn't checked yet. It is repaired, and the test stays.
 
+## The first real run, and one change that didn't help
+
+On 28 December 2026 version 1 of the instructions ran once over all 46 golden cases with the real model (2,782 neurons). **It misses my release target:** 12 of 14 mismatches were right, and 14 are needed.
+
+- KF-19 (a rounded total) and KF-20 (a higher price, with a note that asks for a match) went to a person instead of back to the supplier. The worker had them wrong in its first list, and its corrected list was cut off at the token limit. No bill was wrongly proposed for payment.
+- The worker itself had 35 of 43 right. The program's check caught the rest.
+
+Then Claude changed one question of the instructions, about the total, and `npm run eval:compare` ran both versions. It didn't help the three bills it was made for, and three others got worse, so it was taken back. The numbers are in `agent/prompts/CHANGELOG.md`, and the whole comparison is in `evals/comparisons/`.
+
+The same day step 8's eval on GitHub gave up because the portal once answered with HTTP 502. This step's eval had the same weakness. Both now look again and press again, and give up at the fourth time, with the portal's words.
+
 ## What a deep check found before the big eval
 
 Every change in the worker's code makes a new version, and what was measured on the old one doesn't count for it any more. So before a day's free allowance goes into the eval, Claude looked for mistakes in the committed code (`b0d7411`) with several helpers. Four looked at it from four sides, four others tried to prove them wrong, and the last one looked for what nobody had seen. They found 52 mistakes, large and small, and the last helper five more things. I found none of them myself. Claude repaired what was wrong, most of it with a test of its own, and three questions came to me: they are the last rows of the table above. These mistakes could have cost money, or hidden something from a clerk:
@@ -116,9 +127,9 @@ In the eval, the worker also got the credit for answers that it had corrected on
 
 ## Checks
 
-- Tests on 24 December 2026: 6 in `shared/`, 135 in `agent/`, 62 in `portal/`, 193 in `connector/`, 58 in `evals/`, and the 15 of the session matrix. All passed, and so did the typecheck of all five parts. The session matrix ran before the last repairs in `agent/src`, and has to run once more.
+- Tests on 24 December 2026: 6 in `shared/`, 135 in `agent/`, 62 in `portal/`, 193 in `connector/`, 58 in `evals/`, and the 15 of the session matrix. All passed, and so did the typecheck of all five parts. On 28 December `evals/` got three more, for answering again: 61, all passed.
 - **Node.js itself crashes now and then on my computer** (version 24.15.0 on Windows, exit code 0xC0000409, no message), mostly in the first seconds of an eval. Giving the same command again goes on after the last finished session.
-- **Not run yet:** the eval and `eval:compare` with the real model. The free allowance of 24 December went to step 8 and to the two quick looks above, so there is no `eval-report.md`, `run.md` or `trace.png` yet, and no change to the instructions is proven.
+- **Not run yet:** the whole eval with the real model, with its ten runs of the high-risk cases, the judge and the sealed set. So there is no `eval-report.md`, `run.md` or `trace.png` yet.
 - **The order of what is left:** first one run over the whole set (`npm run eval -- --first`), then one change of the instructions with `npm run eval:compare`, and only then the whole `npm run eval`. The other way round, the change would make a new version, the whole eval would have to run twice, and the sealed set would be opened a second time.
 
 ## This is not Claude

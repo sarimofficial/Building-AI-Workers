@@ -21,6 +21,8 @@ const NAMES: Record<Company, string> = { "karachi-foods": "Karachi Foods", "laho
 const CLERKS = ["Asma Clerk", "Babar Clerk", "Danish Clerk"];
 const LOOK_EVERY_MS = 3000;
 const SESSION_MS = 15 * 60_000;
+// The portal can say that it didn't work this time. A clerk would press the button again, and so does the eval.
+const REFUSED_ANSWERS = 4;
 // One look that fails says nothing. After so many in a row nobody is there any more.
 const FAILED_LOOKS = 5;
 
@@ -215,7 +217,7 @@ async function runCompany(world: World, company: Company, cases: Case[], trials:
     running.delete(which);
     finished.push({ batches: view.batches, answers, session });
     save();
-    say(`${which} of ${view.batches}: ${view.bills.length} bills, ${usage.turns} turns, ${view.stop_reason!.type}`);
+    say(`${which} of ${view.batches}: ${view.bills.length} bills, ${usage.turns} turns, ${view.stop_reason!.type}${"message" in view.stop_reason! ? ` (${view.stop_reason.message})` : ""}`);
     return view.batches;
   };
 
@@ -245,7 +247,7 @@ function givenIn(list: List | undefined, invoice: string): Given | null {
 const messageOf = ({ reason, question, warning }: SessionView["bills"][number]) => [warning, reason, question && `Find out: ${question}`].flatMap((part) => (part ? [/[.!?]$/.test(part) ? part : `${part}.`] : [])).join(" ");
 
 /** One session from the start button to its end. Says yes to the worker's list, and no to every payment. */
-async function runSession(world: World, browser: Browser, batch: number): Promise<{ view: SessionView; events: SessionEvent[]; asked: Map<string, number> }> {
+export async function runSession(world: Pick<World, "fell" | "host">, browser: Pick<Browser, "seat" | "start" | "go" | "formToken">, batch: number): Promise<{ view: SessionView; events: SessionEvent[]; asked: Map<string, number> }> {
   const { url } = await browser.start({ batch: `${batch}` });
   const runId = /^\/runs\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
   if (!runId) throw new Error(`The portal started no run for ${browser.seat.name}: ${url.pathname}`);
@@ -253,6 +255,7 @@ async function runSession(world: World, browser: Browser, batch: number): Promis
   const path = `sessions/sess_${runId.replaceAll("-", "")}`;
   const asked = new Map<string, number>();
   const answered = new Set<string>();
+  let refused = 0;
   let failedLooks = 0;
   for (const until = Date.now() + SESSION_MS; Date.now() < until; ) {
     if (world.fell().length > 0) throw new ServerFell(world.fell());
@@ -271,10 +274,13 @@ async function runSession(world: World, browser: Browser, batch: number): Promis
     if (questions.length > 0) {
       for (const question of questions) if (question.tool === "propose_ready_to_pay") asked.set(question.invoice, question.total);
       const page = await browser.go(`${url.pathname}/answers`, { form_token: await browser.formToken(), ...Object.fromEntries(questions.map((one) => [`answer:${one.tool_use_id}`, one.tool === "submit_triage" ? "allow" : "deny"])) });
-      if (page.status !== 200) throw new Error(`The answers didn't arrive: ${page.status}`);
-      for (const { tool_use_id: id } of questions) answered.add(id);
+      // Whether they arrived all the same, the next look says: then the session doesn't ask any more.
+      if (page.status === 200) for (const { tool_use_id: id } of questions) answered.add(id);
+      else if (++refused === REFUSED_ANSWERS) throw new Error(`The answers didn't arrive ${refused} times: ${page.status} ${wordsOf(page.html)}`);
     }
     await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
   }
   throw new Error(`A session of ${browser.seat.company} didn't end within ${SESSION_MS / 60_000} minutes.`);
 }
+
+const wordsOf = (html: string) => (/<main[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);

@@ -106,11 +106,18 @@ The step says to use the Batch API where it lowers the cost. Anthropic's does. C
 - **No key in any commit:** gitleaks 8.30.1 looks through the whole history. `gitleaks.toml` adds two rules of my own: a connection string with a password in it, and a password that Neon made. On my computer it found nothing in 54 commits or in this step's new files, and it did find each of the four made-up keys that Claude had put into a test folder. Without my own rules it had missed a connection string.
 - **The worker meets my release target:** the tests that ask no model, and then `npm run eval` with an empty Postgres database that lives as long as the job. It needs two repository secrets, `CLOUDFLARE_ACCOUNT_ID` and `WORKERS_AI_API_TOKEN`. It fails when a target in `evals/target.json` is missed.
 
-**On 24 December 2026 this has not run on GitHub yet.** The day's free allowance was used up by the evals on my computer, so the second job has to wait for the next day.
+**On 28 December 2026 this has not been green on GitHub yet.** The first job, the tests and the session matrix pass there. The eval has not come to its end:
+
+| Run on GitHub | Where it stopped | Why |
+| --- | --- | --- |
+| 24 December | at the first model call | The day's free allowance was used up by the evals on my computer. |
+| 28 December | after two of its passes | The portal answered one press of the button with HTTP 502, and the eval gave up at once. Why the portal said so isn't known: the eval didn't write down its words. Now the eval looks again and presses again, as a clerk would, and gives up at the fourth 502 in a session, with the portal's words. |
+
+On 28 December both of Lahore Traders' first sessions had also ended as `failed`, which counts against the worker. So that run would probably have missed the target even without the 502. The eval now prints the reason next to `failed`.
 
 ## Checks
 
-- Tests: 191 in `connector/`, 91 in `agent/`, 59 in `portal/` and 38 in `evals/`, and the 15 of the session matrix. All pass.
+- Tests: 191 in `connector/`, 91 in `agent/`, 59 in `portal/` and 41 in `evals/`, and the 15 of the session matrix. All pass.
 - Claude put 21 mistakes into copies of the code, one at a time, to see whether a test notices: 8 in the note stop and the reasons, 13 in the scoring, the targets and the judge. 19 were caught at once. Two weren't: that the worker may call a paper a credit when the program doesn't know the words, and that the report must not call a case good that was wrongly paid once. Each has a test now.
 - Trying the holdout program with made-up answers showed that it saved any answer, also one that can't be right. Now it asks for a second look, without saying what is wrong.
 

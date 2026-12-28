@@ -57,6 +57,8 @@ const calls = (...list: [name: string, input: unknown][]): Reply => () => ({
   ...usage,
 });
 const says = (text: string): Reply => () => ({ requestId: "req", finishReason: "stop", message: { role: "assistant", content: text }, ...usage });
+// Eight thousand tokens, and still no end: half a list, of which nothing can be used.
+const cutOff: Reply = () => ({ requestId: "req", finishReason: "length", message: { role: "assistant", content: null }, inputTokens: 2000, outputTokens: 8000, cachedTokens: 0 });
 const breaks = (kind: ConstructorParameters<typeof ModelCallError>[0]): Reply => () => {
   throw new ModelCallError(kind, `pretend ${kind}`);
 };
@@ -473,6 +475,21 @@ describe("the budget and the other stops", () => {
     const used = await session({ model: [breaks("daily_allowance_used"), says("never")] });
     expect((await used.run()).stop_reason).toMatchObject({ type: "failed" });
     expect(used.sent).toHaveLength(1);
+  });
+
+  it("asks once more for a reply that had no end, and not a third time", async () => {
+    const s = await session({ model: [cutOff, verdicts(RIGHT), says("Done.")] });
+    expect(await s.run()).toMatchObject({ stop_reason: { type: "requires_action" }, questions: [{ tool: "record_verdicts" }] });
+    expect(s.sent[1]!.messages.at(-1)).toMatchObject({ role: "user", content: expect.stringContaining("cut off") });
+    // Nothing of the half reply is in what the model reads next.
+    expect(s.sent[1]!.messages.filter((message) => message.role === "assistant")).toEqual([]);
+    const twice = await session({ model: [cutOff, cutOff, says("never")] });
+    expect((await twice.run()).stop_reason).toMatchObject({ type: "failed", message: expect.stringMatching(/cut off|money/) });
+    expect(twice.sent).toHaveLength(2);
+    // When the money was the reason, another try would only end sooner.
+    const poor = await session({ budgetUsd: 0.002, model: [cutOff, says("never")] });
+    expect((await poor.run()).stop_reason).toMatchObject({ type: "failed", message: expect.stringContaining("money") });
+    expect(poor.sent).toHaveLength(1);
   });
 
   it("counts a call whose cost nobody knows as the most it can have cost", async () => {

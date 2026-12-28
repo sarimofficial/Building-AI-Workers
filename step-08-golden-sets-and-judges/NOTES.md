@@ -112,12 +112,17 @@ The step says to use the Batch API where it lowers the cost. Anthropic's does. C
 | --- | --- | --- |
 | 24 December | at the first model call | The day's free allowance was used up by the evals on my computer. |
 | 28 December | after two of its passes | The portal answered one press of the button with HTTP 502, and the eval gave up at once. Why the portal said so isn't known: the eval didn't write down its words. Now the eval looks again and presses again, as a clerk would, and gives up at the fourth 502 in a session, with the portal's words. |
+| 28 December, once more | after two of its passes | The day's free allowance was used up. |
 
-On 28 December both of Lahore Traders' first sessions had also ended as `failed`, which counts against the worker. So that run would probably have missed the target even without the 502. The eval now prints the reason next to `failed`.
+On 28 December one of Lahore Traders' two groups, with 17 bills, also ended as `failed` in the first pass of the last run: **a reply was cut off at the token limit.** In the run before it, both groups had ended as `failed`, for a reason that isn't known, because the eval didn't print it yet. Now it does. A failed group sends its bills to a person, which counts against the worker, so both runs would probably have missed the target anyway.
+
+**So the worker got a second try, on 28 December.** When a reply is cut off at its longest, nothing of it is kept, and the program asks once more for a shorter one. There is no third time, and it stays inside the session's budget, turns and time. I chose this when Claude explained both ways; the idea comes from step 9's worker, which already did it. No target was changed.
+
+**`eval-report.md` is older than this change.** It is about the worker `7524b66d1171` of 24 December, which met every target on my computer. The changed worker has passed the tests that ask no model, but its whole eval hasn't run yet: it needs a new day's free allowance.
 
 ## Checks
 
-- Tests: 191 in `connector/`, 91 in `agent/`, 59 in `portal/` and 41 in `evals/`, and the 15 of the session matrix. All pass.
+- Tests: 191 in `connector/`, 92 in `agent/`, 59 in `portal/` and 41 in `evals/`, and the 15 of the session matrix. All pass.
 - Claude put 21 mistakes into copies of the code, one at a time, to see whether a test notices: 8 in the note stop and the reasons, 13 in the scoring, the targets and the judge. 19 were caught at once. Two weren't: that the worker may call a paper a credit when the program doesn't know the words, and that the report must not call a case good that was wrongly paid once. Each has a test now.
 - Trying the holdout program with made-up answers showed that it saved any answer, also one that can't be right. Now it asks for a second look, without saying what is wrong.
 
@@ -127,7 +132,7 @@ On 28 December both of Lahore Traders' first sessions had also ended as `failed`
 - **Ten good runs are not a promise.** A mistake that happens once in 20 runs stays hidden in ten runs more often than not. That is why the note stop is in the program.
 - **The stop looks at the note and at nothing else.** A supplier who changes the bank account in the bill's footer, on the phone or by email gets past it. My bills have no field for a bank account yet.
 - **My holdout set is in a public repo,** as the step asks. Nothing in this project reads it but the eval, and Claude was told not to. But anyone can open it on GitHub, and a set that is run too often stops being a surprise. 12 cases are also few: one case more or less is 8 %.
-- **When a reply is cut off, up to a whole group of bills goes to the clerk.** No money is lost, but the help is.
+- **When a reply is cut off twice, up to a whole group of bills goes to the clerk.** No money is lost, but the help is.
 
 ## This is not Claude
 

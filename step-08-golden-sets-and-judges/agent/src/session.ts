@@ -92,6 +92,8 @@ interface State {
   attempt: number;
   // A model call that is on its way, and the most it can cost. Saved before the call, so a step that is cut off can't lose the money.
   openCall: { turn: number; attempt: number; startedAt: string; worstUsd: number } | null;
+  // One reply that was cut off at its longest has been asked for again. There is no third time.
+  askedShorter: boolean;
   tokens: { input: number; output: number; cached: number };
   definitions: ToolDefinition[];
   named: InvoiceName[];
@@ -196,6 +198,7 @@ export class Session extends DurableObject<Env> {
       turns: 0,
       attempt: 0,
       openCall: null,
+      askedShorter: false,
       tokens: { input: 0, output: 0, cached: 0 },
       definitions: [],
       named: [],
@@ -513,6 +516,12 @@ export class Session extends DurableObject<Env> {
     state.tokens.input += reply.inputTokens;
     state.tokens.output += reply.outputTokens;
     state.tokens.cached += reply.cachedTokens;
+    if (reply.finishReason === "length" && maxReplyTokens === MAX_REPLY_TOKENS && !state.askedShorter) {
+      // Half a reply is no reply, so nothing of it is kept. On 28 December one such reply cost Lahore's clerk the verdicts on 11 bills.
+      state.askedShorter = true;
+      state.messages.push({ role: "user", content: "Your last reply was longer than a reply can be. It was cut off, and nothing of it was used. Give it again and keep it short: think briefly, and write each thing once." });
+      return 0;
+    }
     state.messages.push(reply.message);
 
     // Only "tool_calls" goes round again. Every other reason ends the session.

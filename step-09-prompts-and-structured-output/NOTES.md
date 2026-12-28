@@ -3,6 +3,7 @@
 Model: `@cf/zai-org/glm-4.7-flash` on Cloudflare Workers AI (free)
 Route: On my own
 Resources: Neon branch `step-09`, made from `step-08`. Nothing of this step is online: it runs on my computer, and step 7's worker stays the live one
+Hours: in class 0 · at home about 3 · total about 3
 
 ## Decisions
 
@@ -129,7 +130,7 @@ In the eval, the worker also got the credit for answers that it had corrected on
 
 - Tests on 24 December 2026: 6 in `shared/`, 135 in `agent/`, 62 in `portal/`, 193 in `connector/`, 58 in `evals/`, and the 15 of the session matrix. All passed, and so did the typecheck of all five parts. On 28 December `evals/` got three more, for answering again: 61, all passed.
 - **Node.js itself crashes now and then on my computer** (version 24.15.0 on Windows, exit code 0xC0000409, no message), mostly in the first seconds of an eval. Giving the same command again goes on after the last finished session.
-- **Not run yet:** the whole eval with the real model, with its ten runs of the high-risk cases, the judge and the sealed set. So there is no `eval-report.md`, `run.md` or `trace.png` yet.
+- **Not run yet:** the whole eval with the real model, with its ten runs of the high-risk cases, the judge and the sealed set. So there is no `eval-report.md` yet. `run.md` and `trace.png` show LT-23 from the first run of 28 December, which the whole eval takes over.
 - **The order of what is left:** first one run over the whole set (`npm run eval -- --first`), then one change of the instructions with `npm run eval:compare`, and only then the whole `npm run eval`. The other way round, the change would make a new version, the whole eval would have to run twice, and the sealed set would be opened a second time.
 
 ## This is not Claude

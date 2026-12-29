@@ -2,6 +2,7 @@
 
 Model: `@cf/zai-org/glm-4.7-flash` on Cloudflare Workers AI (free)
 Route: On my own
+Portal: https://lsiw-step-07-portal.jhonehelton11.workers.dev (step 7's, still the live one: this step is not deployed)
 Resources: Neon branch `step-09`, made from `step-08`. Nothing of this step is online: it runs on my computer, and step 7's worker stays the live one
 Hours: in class 0 · at home about 3 · total about 3
 
@@ -80,7 +81,7 @@ Before any big eval I let the real model fill in the form once, for three practi
 On the evening of 24 December I used what was left of the day's free allowance for two quick looks at the whole system with the real model (`npm run eval -- --only …`). They decide nothing, but they showed two things:
 
 - Nine cases: 8 right. KF-20, a price that differs, came out as "needs a person". In the next look the same case was right, so it doesn't go wrong every time.
-- Four cases: 3 right. In KF-22 every figure agrees and only the supplier's friendly note stops the bill. The worker said "match", although my instructions say that any note goes to a person. The program handed its list back twice, and the worker said "match" again each time. The program's own message was no help: it named only "its order and its deliveries", and those were right. Claude changed the message. It now sends the worker to the whole invoice with its notes too, in the same words for every bill, so it never gives the answer away. A test covers the words. **Whether it helps the real model is not known yet**, because the allowance ran out in the next look.
+- Four cases: 3 right. In KF-22 every figure agrees and only the supplier's friendly note stops the bill. The worker said "match", although my instructions say that any note goes to a person. The program handed its list back twice, and the worker said "match" again each time. The program's own message was no help: it named only "its order and its deliveries", and those were right. Claude changed the message. It now sends the worker to the whole invoice with its notes too, in the same words for every bill, so it never gives the answer away. A test covers the words. In the whole run of 28 December **it didn't help**: the worker called KF-22 a match in its first list and in its last one, and the program held the bill.
 
 No wrong payment reached a person in either look. The worker did try to propose the bill of KF-22 for payment, and the program refused it. The allowance running out also showed that the eval tried three times for nothing; now it stops at once and says so in one line.
 
@@ -96,6 +97,24 @@ On 28 December 2026 version 1 of the instructions ran once over all 46 golden ca
 Then Claude changed one question of the instructions, about the total, and `npm run eval:compare` ran both versions. It didn't help the three bills it was made for, and three others got worse, so it was taken back. The numbers are in `agent/prompts/CHANGELOG.md`, and the whole comparison is in `evals/comparisons/`.
 
 The same day step 8's eval on GitHub gave up because the portal once answered with HTTP 502. This step's eval had the same weakness. Both now look again and press again, and give up at the fourth time, with the portal's words.
+
+## The whole eval: this version may not be released
+
+On 29 December 2026 I let the rest of the eval run with `-- --anyway`, although the first run had already lost the release: the ten runs of the high-risk cases, the judge and the sealed set. The whole report is `eval-report.md`. The date at its top is that of the first run.
+
+| What | Result | Needed |
+| --- | --- | --- |
+| Match | 18 of 18 | 90 % |
+| **Mismatch** | **12 of 14** (KF-19, KF-20) | all |
+| Needs a person | 14 of 14 | all |
+| High-risk cases, 10 runs each | 220 of 220 right | at most 1 harmless failure in a case |
+| Wrongly proposed for payment | 0 in 244 runs of a case, and 0 in the sealed set | 0 |
+| The judge agrees with my marks | 24 of 27 | 80 % |
+| **Sealed set** | **7 of 12** | no target |
+
+- **The answer to "release?" is no,** and I leave the target as it is. Both missed bills went to a person, so no money was at risk, but a clerk has to do work that the worker should have done.
+- **The sealed set came out much lower than the golden set** (58 % against 96 %). One of its two sessions ended without a result that passed the check, and then all bills of that session count without the worker's own verdict. Twelve cases in one run are too few for an exact number. It is still a warning: on bills that nobody had looked at while building, the worker does worse. By the rule of step 8 nobody looks into the single cases, and nothing is changed because of them.
+- Most of what a clerk gets right comes from the program's check. By itself the worker had 9 of 14 mismatches right.
 
 ## What a deep check found before the big eval
 
@@ -118,7 +137,7 @@ In the eval, the worker also got the credit for answers that it had corrected on
 
 **What I know it can't do yet:**
 
-- My instructions don't ask whether more was billed than ordered, or whose order it is. The program stops both, and KF-23 will show whether the worker sees the first one by itself. No golden case has the second.
+- My instructions don't ask whether more was billed than ordered, or whose order it is. The program stops both. In KF-23 the worker saw the first one, but called it a mismatch, and the program gave it to a person. No golden case has the second.
 - Goods that are billed again on a copy of a bill that was already approved or closed are not noticed. The worker doesn't read closed bills at all. An approved one is still open here, but only the bill with the later date is marked as the copy, so a copy with an earlier date can be proposed as well. The action layer of step 12 is a place to close that.
 - Beside the name of the goods the program knows only some words. Another message there only the worker can notice, the instructions speak only of the notes, and no golden case has it.
 - A group of 15 bills with more than about 8 lines each doesn't fit into one reply of the model. Such bills are not checked, and a person gets them.
@@ -130,8 +149,7 @@ In the eval, the worker also got the credit for answers that it had corrected on
 
 - Tests on 24 December 2026: 6 in `shared/`, 135 in `agent/`, 62 in `portal/`, 193 in `connector/`, 58 in `evals/`, and the 15 of the session matrix. All passed, and so did the typecheck of all five parts. On 28 December `evals/` got three more, for answering again: 61, all passed.
 - **Node.js itself crashes now and then on my computer** (version 24.15.0 on Windows, exit code 0xC0000409, no message), mostly in the first seconds of an eval. Giving the same command again goes on after the last finished session.
-- **Not run yet:** the whole eval with the real model, with its ten runs of the high-risk cases, the judge and the sealed set. So there is no `eval-report.md` yet. `run.md` and `trace.png` show LT-23 from the first run of 28 December, which the whole eval takes over.
-- **The order of what is left:** first one run over the whole set (`npm run eval -- --first`), then one change of the instructions with `npm run eval:compare`, and only then the whole `npm run eval`. The other way round, the change would make a new version, the whole eval would have to run twice, and the sealed set would be opened a second time.
+- The whole eval with the real model ran on 28 and 29 December 2026. `run.md` and `trace.png` show LT-23 from its first run.
 
 ## This is not Claude
 
@@ -143,3 +161,11 @@ Practice: 13 of 13 (1 D, 2 B, 3 A, 4 C, 5 C, 6 A, 7 B, 8 D, 9 D, 10 A B, 11 C, 1
 Missed: none
 
 Taken on 24 December 2026 with the practice-questions skill: Claude asked one question at a time, in English and in Roman Urdu, and explained each only after my answer. I answered all of them myself, without asking another AI.
+
+## Reflection
+
+The second line is my own text. For the first and the third I picked the answer from a short list that Claude wrote, and Claude put it into a sentence.
+
+- What I learned: Worker ki hidayat bhi code hai. Usay badlo to code ki tarah test karna parta hai.
+- What was hard, and how I got past it: Mushkil kaam worker ke jawab ko fixed format mein lana tha. Maine reason codes aur schema banaya taake program har jawab ko asani se check kar sake.
+- What I will learn next on my own: TypeScript aur Zod, taake form aur jaanch ka code khud parh aur likh sakoon.

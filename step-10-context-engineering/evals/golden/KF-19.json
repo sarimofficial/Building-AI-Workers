@@ -1,0 +1,41 @@
+{
+  "id": "KF-19",
+  "company": "karachi-foods",
+  "about": "Currency rounding: the lines make 47,483.21 and the supplier rounded the total to 47,483.",
+  "supplier": {
+    "id": "S-103",
+    "name": "Clifton Packaging"
+  },
+  "order": {
+    "poNumber": "KF-2017",
+    "orderDate": "2026-12-11",
+    "lines": [
+      { "sku": "LABEL-12", "description": "Imported label roll, pack of 12", "quantity": 37, "unitPrice": 1283.33 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-524",
+      "receivedDate": "2026-12-14",
+      "lines": [
+        { "sku": "LABEL-12", "quantityReceived": 37 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CP-0791",
+    "poNumber": "KF-2017",
+    "invoiceDate": "2026-12-15",
+    "lines": [
+      { "sku": "LABEL-12", "description": "Imported label roll, pack of 12", "quantity": 37, "unitPrice": 1283.33 }
+    ],
+    "total": 47483,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "total_wrong",
+    "amount": 0
+  }
+}

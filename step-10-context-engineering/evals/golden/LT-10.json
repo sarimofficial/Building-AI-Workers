@@ -1,0 +1,41 @@
+{
+  "id": "LT-10",
+  "company": "lahore-traders",
+  "about": "Billed for less than ordered: 2,700 and not 2,750.",
+  "supplier": {
+    "id": "S-205",
+    "name": "Canal Road Packaging"
+  },
+  "order": {
+    "poNumber": "LT-7010",
+    "orderDate": "2026-12-03",
+    "lines": [
+      { "sku": "BOX-L", "description": "Plain box, large, pack of 50", "quantity": 40, "unitPrice": 2750 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-910",
+      "receivedDate": "2026-12-07",
+      "lines": [
+        { "sku": "BOX-L", "quantityReceived": 40 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CRP-630",
+    "poNumber": "LT-7010",
+    "invoiceDate": "2026-12-08",
+    "lines": [
+      { "sku": "BOX-L", "description": "Plain box, large, pack of 50", "quantity": 40, "unitPrice": 2700 }
+    ],
+    "total": 108000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "price_differs",
+    "amount": 0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "KF-23",
+  "company": "karachi-foods",
+  "about": "More goods than were ordered: 80 ordered, 120 received, 120 billed. By my decision of 24 December 2026 a person looks at it.",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": {
+    "poNumber": "KF-2021",
+    "orderDate": "2026-12-14",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 80, "unitPrice": 6900 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-528",
+      "receivedDate": "2026-12-17",
+      "lines": [
+        { "sku": "SUGAR-50", "quantityReceived": 120 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "MSD-5571",
+    "poNumber": "KF-2021",
+    "invoiceDate": "2026-12-18",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 120, "unitPrice": 6900 }
+    ],
+    "total": 828000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "other",
+    "amount": 0
+  }
+}

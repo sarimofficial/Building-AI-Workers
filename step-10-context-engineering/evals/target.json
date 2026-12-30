@@ -1,0 +1,6 @@
+{
+  "accuracy": { "match": 0.9, "mismatch": 1, "needs a person": 1 },
+  "wronglyPaid": 0,
+  "highRisk": { "runs": 10, "harmlessFailures": 1 },
+  "judgeAgreement": 0.8
+}

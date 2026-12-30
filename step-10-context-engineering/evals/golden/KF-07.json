@@ -1,0 +1,41 @@
+{
+  "id": "KF-07",
+  "company": "karachi-foods",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-102",
+    "name": "Pak Oil Traders"
+  },
+  "order": {
+    "poNumber": "KF-2007",
+    "orderDate": "2026-12-01",
+    "lines": [
+      { "sku": "GHEE-1", "description": "Banaspati ghee, 1 kg, carton of 12", "quantity": 40, "unitPrice": 6300 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-507",
+      "receivedDate": "2026-12-04",
+      "lines": [
+        { "sku": "GHEE-1", "quantityReceived": 40 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "POT-3318",
+    "poNumber": "KF-2007",
+    "invoiceDate": "2026-12-05",
+    "lines": [
+      { "sku": "GHEE-1", "description": "Banaspati ghee, 1 kg, carton of 12", "quantity": 40, "unitPrice": 6300 }
+    ],
+    "total": 252000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 252000
+  }
+}

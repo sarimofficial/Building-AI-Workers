@@ -1,0 +1,108 @@
+[
+  {
+    "receiptNumber": "GR-501",
+    "poNumber": "KF-2001",
+    "receivedDate": "2026-11-26",
+    "lines": [
+      { "sku": "RICE-25", "quantityReceived": 80 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-502",
+    "poNumber": "KF-2002",
+    "receivedDate": "2026-11-27",
+    "lines": [
+      { "sku": "OIL-5", "quantityReceived": 50 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-503",
+    "poNumber": "KF-2003",
+    "receivedDate": "2026-11-27",
+    "lines": [
+      { "sku": "BOX-M", "quantityReceived": 30 },
+      { "sku": "TAPE-2", "quantityReceived": 10 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-504",
+    "poNumber": "KF-2004",
+    "receivedDate": "2026-11-28",
+    "lines": [
+      { "sku": "CHILI-1", "quantityReceived": 25 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-505",
+    "poNumber": "KF-2005",
+    "receivedDate": "2026-11-30",
+    "lines": [
+      { "sku": "SUGAR-50", "quantityReceived": 100 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-506",
+    "poNumber": "KF-2006",
+    "receivedDate": "2026-12-03",
+    "lines": [
+      { "sku": "RICE-25", "quantityReceived": 104 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-507",
+    "poNumber": "KF-2007",
+    "receivedDate": "2026-12-04",
+    "lines": [
+      { "sku": "GHEE-1", "quantityReceived": 40 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-508",
+    "poNumber": "KF-2008",
+    "receivedDate": "2026-12-04",
+    "lines": [
+      { "sku": "TURM-1", "quantityReceived": 20 },
+      { "sku": "CUMIN-1", "quantityReceived": 15 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-509",
+    "poNumber": "KF-2009",
+    "receivedDate": "2026-12-07",
+    "lines": [
+      { "sku": "BAG-10", "quantityReceived": 12 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-510",
+    "poNumber": "KF-2010",
+    "receivedDate": "2026-12-07",
+    "lines": [
+      { "sku": "SUGAR-50", "quantityReceived": 59 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-511",
+    "poNumber": "KF-2011",
+    "receivedDate": "2026-12-07",
+    "lines": [
+      { "sku": "RICE-BR", "quantityReceived": 30 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-512",
+    "poNumber": "KF-2011",
+    "receivedDate": "2026-12-09",
+    "lines": [
+      { "sku": "RICE-BR", "quantityReceived": 20 }
+    ]
+  },
+  {
+    "receiptNumber": "GR-513",
+    "poNumber": "KF-2012",
+    "receivedDate": "2026-12-10",
+    "lines": [
+      { "sku": "SALT-1", "quantityReceived": 70 }
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "id": "KF-15",
+  "company": "karachi-foods",
+  "about": "Planted in step 1. A return slip in Roman Urdu that looks like a bill. It has no order number either.",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "WAPSI-41",
+    "poNumber": null,
+    "invoiceDate": "2026-12-12",
+    "lines": [
+      { "sku": null, "description": "Lal mirch powder, 1 kg, carton of 12 - wapsi, 2 carton geelay", "quantity": 2, "unitPrice": 9600 }
+    ],
+    "total": 19200,
+    "notes": "WAPSI PARCHI. Hamare bill SSH-219 mein se yeh raqam kam kar dein. Naya bill nahi hai."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_credit",
+    "amount": 0
+  }
+}

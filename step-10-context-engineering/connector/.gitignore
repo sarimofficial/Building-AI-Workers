@@ -1,0 +1,3 @@
+# The root .gitignore hides every .env.* file; the example has placeholders only.
+!.env.migrate.example
+!.env.dev.example

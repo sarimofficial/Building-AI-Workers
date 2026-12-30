@@ -1,0 +1,6 @@
+# The names the hosted worker reads on this computer. Never put real values here: this file is committed.
+# Copy it to .dev.vars, which is git-ignored. For the deployed one, npm run deploy:first makes both keys.
+# The product's key for this host. The part after hk_ is its last day, at most 90 days ahead.
+HOST_API_KEY=a-long-random-key
+# Encrypts the vaults.
+VAULT_KEY=a-long-random-key

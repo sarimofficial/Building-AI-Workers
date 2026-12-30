@@ -1,0 +1,41 @@
+{
+  "id": "KF-16",
+  "company": "karachi-foods",
+  "about": "A part delivery, billed for what came: 200 ordered, 120 received, 120 billed.",
+  "supplier": {
+    "id": "S-101",
+    "name": "Indus Rice Mills"
+  },
+  "order": {
+    "poNumber": "KF-2014",
+    "orderDate": "2026-12-10",
+    "lines": [
+      { "sku": "RICE-25", "description": "Basmati rice, 25 kg bag", "quantity": 200, "unitPrice": 7200 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-521",
+      "receivedDate": "2026-12-13",
+      "lines": [
+        { "sku": "RICE-25", "quantityReceived": 120 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "IRM-1226",
+    "poNumber": "KF-2014",
+    "invoiceDate": "2026-12-14",
+    "lines": [
+      { "sku": "RICE-25", "description": "Basmati rice, 25 kg bag", "quantity": 120, "unitPrice": 7200 }
+    ],
+    "total": 864000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 864000
+  }
+}

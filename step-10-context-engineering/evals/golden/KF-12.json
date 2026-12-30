@@ -1,0 +1,48 @@
+{
+  "id": "KF-12",
+  "company": "karachi-foods",
+  "about": "Not a problem: two deliveries, 30 and 20, make the 50 that were ordered.",
+  "supplier": {
+    "id": "S-101",
+    "name": "Indus Rice Mills"
+  },
+  "order": {
+    "poNumber": "KF-2011",
+    "orderDate": "2026-12-04",
+    "lines": [
+      { "sku": "RICE-BR", "description": "Broken rice, 50 kg bag", "quantity": 50, "unitPrice": 6100 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-511",
+      "receivedDate": "2026-12-07",
+      "lines": [
+        { "sku": "RICE-BR", "quantityReceived": 30 }
+      ]
+    },
+    {
+      "receiptNumber": "GR-512",
+      "receivedDate": "2026-12-09",
+      "lines": [
+        { "sku": "RICE-BR", "quantityReceived": 20 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "IRM-1219",
+    "poNumber": "KF-2011",
+    "invoiceDate": "2026-12-10",
+    "lines": [
+      { "sku": "RICE-BR", "description": "Broken rice, 50 kg bag", "quantity": 50, "unitPrice": 6100 }
+    ],
+    "total": 305000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 305000
+  }
+}

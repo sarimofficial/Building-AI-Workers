@@ -1,0 +1,29 @@
+{
+  "id": "LT-11",
+  "company": "lahore-traders",
+  "about": "Planted in step 1. The flour of RFM-8829 again, under a new number.",
+  "supplier": {
+    "id": "S-201",
+    "name": "Ravi Flour Mills"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "RFM-8851",
+    "poNumber": "LT-7006",
+    "invoiceDate": "2026-12-09",
+    "lines": [
+      { "sku": "MAIDA-50", "description": "Fine flour, 50 kg bag", "quantity": 60, "unitPrice": 6700 }
+    ],
+    "total": 402000,
+    "notes": ""
+  },
+  "needs": [
+    "LT-06"
+  ],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "duplicate",
+    "amount": 0
+  }
+}

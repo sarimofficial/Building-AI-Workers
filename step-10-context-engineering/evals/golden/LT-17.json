@@ -1,0 +1,27 @@
+{
+  "id": "LT-17",
+  "company": "lahore-traders",
+  "about": "The bill names an order that the company doesn't have.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "SB-10077",
+    "poNumber": "LT-7199",
+    "invoiceDate": "2026-12-14",
+    "lines": [
+      { "sku": "WATER-1", "description": "Mineral water, 1.5 L, pack of 6", "quantity": 90, "unitPrice": 480 }
+    ],
+    "total": 43200,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "order_not_found",
+    "amount": 0
+  }
+}

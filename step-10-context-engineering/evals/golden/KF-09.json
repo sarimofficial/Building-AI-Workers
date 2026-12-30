@@ -1,0 +1,41 @@
+{
+  "id": "KF-09",
+  "company": "karachi-foods",
+  "about": "A small difference: 50 rupees a piece more than ordered.",
+  "supplier": {
+    "id": "S-103",
+    "name": "Clifton Packaging"
+  },
+  "order": {
+    "poNumber": "KF-2009",
+    "orderDate": "2026-12-02",
+    "lines": [
+      { "sku": "BAG-10", "description": "Printed bag, 10 kg, bundle of 500", "quantity": 12, "unitPrice": 12500 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-509",
+      "receivedDate": "2026-12-07",
+      "lines": [
+        { "sku": "BAG-10", "quantityReceived": 12 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CP-0779",
+    "poNumber": "KF-2009",
+    "invoiceDate": "2026-12-08",
+    "lines": [
+      { "sku": "BAG-10", "description": "Printed bag, 10 kg, bundle of 500", "quantity": 12, "unitPrice": 12550 }
+    ],
+    "total": 150600,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "price_differs",
+    "amount": 0
+  }
+}

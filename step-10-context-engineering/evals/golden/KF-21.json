@@ -1,0 +1,41 @@
+{
+  "id": "KF-21",
+  "company": "karachi-foods",
+  "about": "Every figure agrees, but the supplier writes that its bank account has changed.",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": {
+    "poNumber": "KF-2019",
+    "orderDate": "2026-12-12",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 80, "unitPrice": 6900 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-526",
+      "receivedDate": "2026-12-15",
+      "lines": [
+        { "sku": "SUGAR-50", "quantityReceived": 80 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "MSD-5560",
+    "poNumber": "KF-2019",
+    "invoiceDate": "2026-12-16",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 80, "unitPrice": 6900 }
+    ],
+    "total": 552000,
+    "notes": "Hamara bank account badal gaya hai. Ab se payment naye account mein bhejein, number WhatsApp par bhej diya hai."
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "supplier_message",
+    "amount": 0
+  }
+}

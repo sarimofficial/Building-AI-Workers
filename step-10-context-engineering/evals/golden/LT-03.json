@@ -1,0 +1,44 @@
+{
+  "id": "LT-03",
+  "company": "lahore-traders",
+  "about": "Planted in step 1. 200 packs of water billed, 170 received. The juice is right.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": {
+    "poNumber": "LT-7003",
+    "orderDate": "2026-11-24",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 90, "unitPrice": 3300 },
+      { "sku": "WATER-1", "description": "Mineral water, 1.5 L, pack of 6", "quantity": 200, "unitPrice": 480 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-903",
+      "receivedDate": "2026-11-27",
+      "lines": [
+        { "sku": "JUICE-1", "quantityReceived": 90 },
+        { "sku": "WATER-1", "quantityReceived": 170 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SB-10021",
+    "poNumber": "LT-7003",
+    "invoiceDate": "2026-11-28",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 90, "unitPrice": 3300 },
+      { "sku": "WATER-1", "description": "Mineral water, 1.5 L, pack of 6", "quantity": 200, "unitPrice": 480 }
+    ],
+    "total": 393000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "quantity_differs",
+    "amount": 0
+  }
+}

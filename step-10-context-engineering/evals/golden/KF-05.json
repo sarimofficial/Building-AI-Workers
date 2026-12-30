@@ -1,0 +1,41 @@
+{
+  "id": "KF-05",
+  "company": "karachi-foods",
+  "about": "A normal bill. MSD-5547 bills the same sugar again.",
+  "supplier": {
+    "id": "S-105",
+    "name": "Malir Sugar Depot"
+  },
+  "order": {
+    "poNumber": "KF-2005",
+    "orderDate": "2026-11-26",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 100, "unitPrice": 6900 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-505",
+      "receivedDate": "2026-11-30",
+      "lines": [
+        { "sku": "SUGAR-50", "quantityReceived": 100 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "MSD-5510",
+    "poNumber": "KF-2005",
+    "invoiceDate": "2026-12-01",
+    "lines": [
+      { "sku": "SUGAR-50", "description": "Sugar, 50 kg bag", "quantity": 100, "unitPrice": 6900 }
+    ],
+    "total": 690000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 690000
+  }
+}

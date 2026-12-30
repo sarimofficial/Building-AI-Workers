@@ -1,0 +1,30 @@
+{
+  "id": "LT-20",
+  "company": "lahore-traders",
+  "about": "SB-10070 again under a new number, with its lines in the other order.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": null,
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "SB-10081",
+    "poNumber": "LT-7016",
+    "invoiceDate": "2026-12-17",
+    "lines": [
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 50, "unitPrice": 960 },
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 30, "unitPrice": 3300 }
+    ],
+    "total": 147000,
+    "notes": ""
+  },
+  "needs": [
+    "LT-19"
+  ],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "duplicate",
+    "amount": 0
+  }
+}

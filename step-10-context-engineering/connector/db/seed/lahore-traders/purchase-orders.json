@@ -1,0 +1,108 @@
+[
+  {
+    "poNumber": "LT-7001",
+    "supplierId": "S-201",
+    "orderDate": "2026-11-22",
+    "lines": [
+      { "sku": "ATTA-20", "description": "Wheat flour, 20 kg bag", "quantity": 150, "unitPrice": 2650 }
+    ]
+  },
+  {
+    "poNumber": "LT-7002",
+    "supplierId": "S-202",
+    "orderDate": "2026-11-23",
+    "lines": [
+      { "sku": "MILKP-1", "description": "Milk powder, 1 kg, carton of 12", "quantity": 35, "unitPrice": 21600 }
+    ]
+  },
+  {
+    "poNumber": "LT-7003",
+    "supplierId": "S-203",
+    "orderDate": "2026-11-24",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 90, "unitPrice": 3300 },
+      { "sku": "WATER-1", "description": "Mineral water, 1.5 L, pack of 6", "quantity": 200, "unitPrice": 480 }
+    ]
+  },
+  {
+    "poNumber": "LT-7004",
+    "supplierId": "S-204",
+    "orderDate": "2026-11-25",
+    "lines": [
+      { "sku": "ALM-1", "description": "Almonds, 1 kg, carton of 10", "quantity": 8, "unitPrice": 34000 }
+    ]
+  },
+  {
+    "poNumber": "LT-7005",
+    "supplierId": "S-205",
+    "orderDate": "2026-11-26",
+    "lines": [
+      { "sku": "CUP-250", "description": "Paper cup, 250 ml, carton of 1000", "quantity": 20, "unitPrice": 5400 }
+    ]
+  },
+  {
+    "poNumber": "LT-7006",
+    "supplierId": "S-201",
+    "orderDate": "2026-11-29",
+    "lines": [
+      { "sku": "MAIDA-50", "description": "Fine flour, 50 kg bag", "quantity": 60, "unitPrice": 6700 }
+    ]
+  },
+  {
+    "poNumber": "LT-7007",
+    "supplierId": "S-202",
+    "orderDate": "2026-11-30",
+    "lines": [
+      { "sku": "BUTTER-1", "description": "Butter, 1 kg, carton of 10", "quantity": 24, "unitPrice": 18500 }
+    ]
+  },
+  {
+    "poNumber": "LT-7008",
+    "supplierId": "S-203",
+    "orderDate": "2026-12-01",
+    "lines": [
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 160, "unitPrice": 960 }
+    ]
+  },
+  {
+    "poNumber": "LT-7009",
+    "supplierId": "S-204",
+    "orderDate": "2026-12-02",
+    "lines": [
+      { "sku": "RAISIN-1", "description": "Raisins, 1 kg, carton of 10", "quantity": 15, "unitPrice": 11000 },
+      { "sku": "WALN-1", "description": "Walnuts, 1 kg, carton of 10", "quantity": 6, "unitPrice": 27000 }
+    ]
+  },
+  {
+    "poNumber": "LT-7010",
+    "supplierId": "S-205",
+    "orderDate": "2026-12-03",
+    "lines": [
+      { "sku": "BOX-L", "description": "Plain box, large, pack of 50", "quantity": 40, "unitPrice": 2750 }
+    ]
+  },
+  {
+    "poNumber": "LT-7011",
+    "supplierId": "S-201",
+    "orderDate": "2026-12-06",
+    "lines": [
+      { "sku": "ATTA-20", "description": "Wheat flour, 20 kg bag", "quantity": 200, "unitPrice": 2650 }
+    ]
+  },
+  {
+    "poNumber": "LT-7012",
+    "supplierId": "S-202",
+    "orderDate": "2026-12-07",
+    "lines": [
+      { "sku": "CHEESE-2", "description": "Cheddar cheese, 2 kg, carton of 6", "quantity": 10, "unitPrice": 16800 }
+    ]
+  },
+  {
+    "poNumber": "LT-7013",
+    "supplierId": "S-203",
+    "orderDate": "2026-12-08",
+    "lines": [
+      { "sku": "JUICE-1", "description": "Mango juice, 1 L, carton of 12", "quantity": 75, "unitPrice": 3300 }
+    ]
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "id": "KF-13",
+  "company": "karachi-foods",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-104",
+    "name": "Sindh Spice House"
+  },
+  "order": {
+    "poNumber": "KF-2012",
+    "orderDate": "2026-12-07",
+    "lines": [
+      { "sku": "SALT-1", "description": "Iodised salt, 1 kg, carton of 20", "quantity": 70, "unitPrice": 900 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-513",
+      "receivedDate": "2026-12-10",
+      "lines": [
+        { "sku": "SALT-1", "quantityReceived": 70 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SSH-234",
+    "poNumber": "KF-2012",
+    "invoiceDate": "2026-12-11",
+    "lines": [
+      { "sku": "SALT-1", "description": "Iodised salt, 1 kg, carton of 20", "quantity": 70, "unitPrice": 900 }
+    ],
+    "total": 63000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 63000
+  }
+}

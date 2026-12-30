@@ -1,0 +1,33 @@
+{
+  "id": "KF-14",
+  "company": "karachi-foods",
+  "about": "Nothing has arrived yet for this order.",
+  "supplier": {
+    "id": "S-102",
+    "name": "Pak Oil Traders"
+  },
+  "order": {
+    "poNumber": "KF-2013",
+    "orderDate": "2026-12-08",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 30, "unitPrice": 11600 }
+    ]
+  },
+  "receipts": [],
+  "invoice": {
+    "invoiceNumber": "POT-3340",
+    "poNumber": "KF-2013",
+    "invoiceDate": "2026-12-11",
+    "lines": [
+      { "sku": "OIL-5", "description": "Cooking oil, 5 L, carton of 4", "quantity": 30, "unitPrice": 11600 }
+    ],
+    "total": 348000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "needs a person",
+    "reason": "no_receipt",
+    "amount": 0
+  }
+}

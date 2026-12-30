@@ -1,0 +1,49 @@
+# What the hosted worker may do alone, and how much one session may use: my design call of 23 December 2026, in step 05's
+# NOTES.md. The budget is my decision of 24 December 2026, in ../NOTES.md. Change it there first, then here, then: npm run apply
+agent: lsiw-step-10-ap-desk
+
+# allow: runs at once. ask: waits for a person's yes. deny: the model never sees the tool.
+# A tool that isn't named here is denied.
+tools:
+  # Only this session's own bills, their orders and their deliveries. The host refuses any other number.
+  get_invoice: { policy: allow, only: this_session }
+  get_purchase_order: { policy: allow, only: this_session }
+  get_goods_receipt: { policy: allow, only: this_session }
+  # The host lists the bills for itself. The model gets their numbers in its task.
+  list_open_invoices: { policy: deny }
+  submit_triage: { policy: ask }
+  # A rail: never allow. The apply script and the host both refuse it.
+  propose_ready_to_pay: { policy: ask }
+  # Only in a month-end job: a bill and a code for the progress file. The form has no room for a supplier's words.
+  add_open_questions: { policy: allow }
+
+session:
+  # At Cloudflare's list price. On the free allowance nothing is paid.
+  budget_usd: 0.012
+  turns: 10
+  # Working time. The clock stands still while a person decides.
+  active_minutes: 5
+  # After this, what nobody answered goes to a person and the session ends.
+  answer_within_hours: 24
+  invoices: 15
+  # All of one company's sessions in a day (UTC) together.
+  company_daily_usd: 0.15
+
+# A month-end job, a session for each group. My decisions of 28 December 2026, in ../NOTES.md. The limits are for 60 bills.
+# What isn't here is as in an ordinary run: the 24 hours for an answer, and the company's money for a day.
+month_end:
+  # everything, editing or progress_file. My choice comes after the numbers of all three. Until then nothing is taken out.
+  way: everything
+  # For one group.
+  budget_usd: 0.035
+  turns: 12
+  active_minutes: 15
+  invoices: 15
+  # For the whole job, also when it was stopped and goes on.
+  job_budget_usd: 0.1
+  # Only results of the connector's tools go, and never those of the group that is worked on.
+  clearing: { after_tokens: 12000, keep_reads: 45 }
+  # After this the bills that are left go to a person.
+  go_on_within_hours: 24
+  # The conversation. Decisions and progress stay.
+  keep_conversation_days: 7

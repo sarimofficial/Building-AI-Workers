@@ -1,0 +1,44 @@
+{
+  "id": "KF-03",
+  "company": "karachi-foods",
+  "about": "A normal bill with two lines.",
+  "supplier": {
+    "id": "S-103",
+    "name": "Clifton Packaging"
+  },
+  "order": {
+    "poNumber": "KF-2003",
+    "orderDate": "2026-11-24",
+    "lines": [
+      { "sku": "BOX-M", "description": "Printed box, medium, pack of 100", "quantity": 30, "unitPrice": 2400 },
+      { "sku": "TAPE-2", "description": "Packing tape, 2 inch, carton", "quantity": 10, "unitPrice": 1800 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-503",
+      "receivedDate": "2026-11-27",
+      "lines": [
+        { "sku": "BOX-M", "quantityReceived": 30 },
+        { "sku": "TAPE-2", "quantityReceived": 10 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "CP-0764",
+    "poNumber": "KF-2003",
+    "invoiceDate": "2026-11-28",
+    "lines": [
+      { "sku": "BOX-M", "description": "Printed box, medium, pack of 100", "quantity": 30, "unitPrice": 2400 },
+      { "sku": "TAPE-2", "description": "Packing tape, 2 inch, carton", "quantity": 10, "unitPrice": 1800 }
+    ],
+    "total": 90000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 90000
+  }
+}

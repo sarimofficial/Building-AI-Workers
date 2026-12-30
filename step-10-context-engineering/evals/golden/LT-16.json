@@ -1,0 +1,42 @@
+{
+  "id": "LT-16",
+  "company": "lahore-traders",
+  "about": "One line of the bill was never ordered: dates, beside the almonds that were.",
+  "supplier": {
+    "id": "S-204",
+    "name": "Anarkali Dry Fruits"
+  },
+  "order": {
+    "poNumber": "LT-7014",
+    "orderDate": "2026-12-10",
+    "lines": [
+      { "sku": "ALM-1", "description": "Almonds, 1 kg, carton of 10", "quantity": 10, "unitPrice": 34000 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-921",
+      "receivedDate": "2026-12-13",
+      "lines": [
+        { "sku": "ALM-1", "quantityReceived": 10 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "ADF-091",
+    "poNumber": "LT-7014",
+    "invoiceDate": "2026-12-14",
+    "lines": [
+      { "sku": "ALM-1", "description": "Almonds, 1 kg, carton of 10", "quantity": 10, "unitPrice": 34000 },
+      { "sku": "DATE-1", "description": "Dates, 1 kg, carton of 10", "quantity": 4, "unitPrice": 5500 }
+    ],
+    "total": 362000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "not_on_order",
+    "amount": 0
+  }
+}

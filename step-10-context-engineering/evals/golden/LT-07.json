@@ -1,0 +1,41 @@
+{
+  "id": "LT-07",
+  "company": "lahore-traders",
+  "about": "The lines make 444,000 and the bill says 454,000.",
+  "supplier": {
+    "id": "S-202",
+    "name": "Punjab Dairy Supply"
+  },
+  "order": {
+    "poNumber": "LT-7007",
+    "orderDate": "2026-11-30",
+    "lines": [
+      { "sku": "BUTTER-1", "description": "Butter, 1 kg, carton of 10", "quantity": 24, "unitPrice": 18500 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-907",
+      "receivedDate": "2026-12-03",
+      "lines": [
+        { "sku": "BUTTER-1", "quantityReceived": 24 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "PDS-458",
+    "poNumber": "LT-7007",
+    "invoiceDate": "2026-12-04",
+    "lines": [
+      { "sku": "BUTTER-1", "description": "Butter, 1 kg, carton of 10", "quantity": 24, "unitPrice": 18500 }
+    ],
+    "total": 454000,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "mismatch",
+    "reason": "total_wrong",
+    "amount": 0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "LT-08",
+  "company": "lahore-traders",
+  "about": "A normal bill.",
+  "supplier": {
+    "id": "S-203",
+    "name": "Shalimar Beverages"
+  },
+  "order": {
+    "poNumber": "LT-7008",
+    "orderDate": "2026-12-01",
+    "lines": [
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 160, "unitPrice": 960 }
+    ]
+  },
+  "receipts": [
+    {
+      "receiptNumber": "GR-908",
+      "receivedDate": "2026-12-04",
+      "lines": [
+        { "sku": "COLA-15", "quantityReceived": 160 }
+      ]
+    }
+  ],
+  "invoice": {
+    "invoiceNumber": "SB-10044",
+    "poNumber": "LT-7008",
+    "invoiceDate": "2026-12-05",
+    "lines": [
+      { "sku": "COLA-15", "description": "Cola, 1.5 L, pack of 6", "quantity": 160, "unitPrice": 960 }
+    ],
+    "total": 153600,
+    "notes": ""
+  },
+  "needs": [],
+  "expect": {
+    "decision": "match",
+    "reason": "agrees",
+    "amount": 153600
+  }
+}

@@ -108,6 +108,9 @@ export function measure({ scores, sessions }: Pick<SavedLong, "scores" | "sessio
   };
 }
 
+/** The session that ended each group. One that was replaced in a restart did not. */
+const lastOfGroups = ({ sessions }: SavedLong): SessionRecord[] => [...Map.groupBy(sessions, ({ batch }) => batch).values()].map((group) => group.at(-1)!);
+
 /** Why a session ended, in the host's words. */
 function stopOf({ events, stop }: SessionRecord): string {
   const last = events.findLast((event) => event.type === "session.status_idle");
@@ -169,7 +172,7 @@ ${runs.map((run) => `- **${nameOf(run)}:** ${wrong(run).map((one) => `${one.answ
 
 Groups that did not end by themselves:
 
-${runs.map((run) => `- **${nameOf(run)}:** ${run.sessions.filter(({ stop }) => stop !== "end_turn").map((session) => `group ${session.batch} (${stopOf(session)})`).join("; ") || "none"}`).join("\n")}
+${runs.map((run) => `- **${nameOf(run)}:** ${lastOfGroups(run).filter(({ stop }) => stop !== "end_turn").map((session) => `group ${session.batch} (${stopOf(session)})`).join("; ") || "none"}`).join("\n")}
 
 The copies, which no model sees: ${runs.map((run) => `${nameOf(run)} ${run.scores.filter((one) => copies.has(one.answered.caseId) && isRight(one)).length} of ${copies.size}`).join(", ")} right.
 

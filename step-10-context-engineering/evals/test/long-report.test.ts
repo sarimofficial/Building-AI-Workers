@@ -55,6 +55,9 @@ describe("the measures", () => {
     Object.assign(run.sessions[1]!, { stop: "failed", events: [...run.sessions[1]!.events, { seq: 1, at: "", type: "session.status_idle", stop_reason: { type: "failed", message: "a reply was cut off at the token limit" } } satisfies SessionEvent] });
     expect(measure(run, new Set(cases.map(({ id }) => id)))).toMatchObject({ firstRight: 57, ownWork: 57, finalVerdict: 57, finalRight: 56, wronglyPaid: 0 });
     expect(longSection(cases, [run])).toContain("- **A:** group 2 (a reply was cut off at the token limit)");
+    // Another session went on with the group and ended it.
+    run.sessions.splice(2, 0, { ...run.sessions[1]!, id: "next", stop: "end_turn" });
+    expect(longSection(cases, [run])).toContain("Groups that did not end by themselves:\n\n- **A:** none");
   });
 
   it("count the lists that the host refused before the one that is scored, and no list that was handed back after it", () => {

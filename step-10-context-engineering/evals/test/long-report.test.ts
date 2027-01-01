@@ -48,6 +48,15 @@ describe("the measures", () => {
     expect(longSection(cases, [runOf({}, [wrong])])).toContain(`${wrong} (mismatch; the worker said: match`);
   });
 
+  it("don't take a payment that was never proposed for a mistake in the first list", () => {
+    const run = runOf();
+    const paid = run.scores.find(({ expected }) => expected.amount > 0)!;
+    Object.assign(paid, scoreAll(cases, [1], run.scores.map(({ answered }) => (answered.caseId === paid.answered.caseId ? { ...answered, amount: 0 } : answered))).find(({ answered }) => answered.caseId === paid.answered.caseId));
+    Object.assign(run.sessions[1]!, { stop: "failed", events: [...run.sessions[1]!.events, { seq: 1, at: "", type: "session.status_idle", stop_reason: { type: "failed", message: "a reply was cut off at the token limit" } } satisfies SessionEvent] });
+    expect(measure(run, new Set(cases.map(({ id }) => id)))).toMatchObject({ firstRight: 57, ownWork: 57, finalVerdict: 57, finalRight: 56, wronglyPaid: 0 });
+    expect(longSection(cases, [run])).toContain("- **A:** group 2 (a reply was cut off at the token limit)");
+  });
+
   it("count the lists that the host refused before the one that is scored, and no list that was handed back after it", () => {
     const run = runOf();
     const all = new Set(cases.map(({ id }) => id));

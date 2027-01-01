@@ -116,6 +116,12 @@ The last run of each, on the final code, 30 December 2026:
 
 **Two connector tests were wrong, and not the connector.** One put in 101 bills one by one, which is too slow with Neon far away. One about the 7 days failed each day between 05:00 and 12:00 in Pakistan. Both are corrected here. The second mistake is still in the copies of steps 7 to 9.
 
+**The real runs.** The numbers are in `eval-report.md`. Way A ran on 31 December 2026 and way B on 1 January 2027, each once.
+
+- In way B, groups 2 and 4 stopped early. The model got the program's feedback, went round in circles over one or two bills, and its reply was cut off at 8,000 tokens twice in the same group. The worker's verdicts were kept, but 15 right bills got no payment proposal. The clerk has to do those.
+- Way B never takes out results of the group that is worked on, so the bills in question were still there. Whether the way itself or chance caused this, one run can't say.
+- After way B Claude found a mistake in the report: a payment that was never proposed also counted against the reason and evidence of the first list. Corrected, with a test (evals: 90 of 90). The runs themselves were not changed or repeated.
+
 **Still open**
 
 - A closed bill is found only through its order number. A copy without an order number is not compared with closed bills.

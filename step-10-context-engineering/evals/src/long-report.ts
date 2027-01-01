@@ -3,7 +3,7 @@ import type { SessionEvent } from "../../agent/src/events.ts";
 import { neurons, PRICES } from "../../agent/src/prices.ts";
 import type { AgentConfig } from "../../agent/src/resources.ts";
 import type { Case } from "./cases.ts";
-import { isForTheWorker, isOwnWork, saidOf } from "./compare.ts";
+import { isForTheWorker, saidOf } from "./compare.ts";
 import { THIRDS, thirdOf } from "./long.ts";
 import type { Score } from "./score.ts";
 import { isRight } from "./target.ts";
@@ -58,6 +58,8 @@ export interface Measures {
   refusedBefore: number;
   // The same, and also the reason code and the evidence, with nothing to correct.
   ownWork: number;
+  // The verdict alone. A right verdict without its payment proposed is not right in the end.
+  finalVerdict: number;
   finalRight: number;
   wronglyPaid: number;
   middleTokens: number;
@@ -89,7 +91,9 @@ export function measure({ scores, sessions }: Pick<SavedLong, "scores" | "sessio
     bills: own.length,
     firstRight: own.filter(({ answered, expected }) => answered.first?.said === expected.decision).length,
     refusedBefore: sum([...Map.groupBy(touched, ({ batch }) => batch).values()].map(refusedBefore)),
-    ownWork: own.filter(isOwnWork).length,
+    // Only the first list counts here: what happens later, such as a session that stops before it proposes, is in the final figures.
+    ownWork: own.filter(({ answered: { first }, expected }) => first?.said === expected.decision && first.reason === expected.reason && first.problems === 0).length,
+    finalVerdict: own.filter(({ answered, expected }) => answered.decision === expected.decision).length,
     finalRight: own.filter(isRight).length,
     wronglyPaid: own.filter(({ wronglyPaid }) => wronglyPaid).length,
     middleTokens: perCall[Math.floor((perCall.length - 1) / 2)] ?? 0,
@@ -102,6 +106,12 @@ export function measure({ scores, sessions }: Pick<SavedLong, "scores" | "sessio
     handedBack: sum(touched.map(({ handedBack }) => handedBack)),
     unanswered: sum(touched.map(({ events }) => events.filter((event) => event.type === "span.model_request_end" && event.is_error && event.cost_usd > 0).length)),
   };
+}
+
+/** Why a session ended, in the host's words. */
+function stopOf({ events, stop }: SessionRecord): string {
+  const last = events.findLast((event) => event.type === "session.status_idle");
+  return last && "message" in last.stop_reason ? last.stop_reason.message : stop;
 }
 
 const whole = (value: number) => Math.round(value).toLocaleString("en-US");
@@ -149,13 +159,17 @@ The same ${cases.length} bills each time, from \`evals/long/\`. The program sett
 
 ### Right or wrong
 
-The first list is the main figure: the first one of a group that had the right form and only the group's bills. The program had not yet said anything about a verdict in it. A list that the host refused before that can't be scored, so those are counted beside it: a way with more of them looks better here than it is. The final figure is what the clerk gets, after the program has checked and corrected.
+The first list is the main figure: the first one of a group that had the right form and only the group's bills. The program had not yet said anything about a verdict in it. A list that the host refused before that can't be scored, so those are counted beside it: a way with more of them looks better here than it is. The final figures are what the clerk gets, after the program has checked and corrected. Right in the end also needs the right payment to be proposed.
 
-${table("Verdict right in the first list | Lists refused before it | With reason and evidence too | Right in the end | Wrong payments proposed", (one) => `${one.firstRight} of ${one.bills} | ${one.refusedBefore} | ${one.ownWork} of ${one.bills} | ${one.finalRight} of ${one.bills} | ${one.wronglyPaid}`)}
+${table("Verdict right in the first list | Lists refused before it | With reason and evidence too | Right verdict in the end | Right in the end | Wrong payments proposed", (one) => `${one.firstRight} of ${one.bills} | ${one.refusedBefore} | ${one.ownWork} of ${one.bills} | ${one.finalVerdict} of ${one.bills} | ${one.finalRight} of ${one.bills} | ${one.wronglyPaid}`)}
 
 Not right in the first list:
 
 ${runs.map((run) => `- **${nameOf(run)}:** ${wrong(run).map((one) => `${one.answered.caseId} (${one.expected.decision}; the worker said: ${saidOf(one.answered)})`).join("; ") || "none"}`).join("\n")}
+
+Groups that did not end by themselves:
+
+${runs.map((run) => `- **${nameOf(run)}:** ${run.sessions.filter(({ stop }) => stop !== "end_turn").map((session) => `group ${session.batch} (${stopOf(session)})`).join("; ") || "none"}`).join("\n")}
 
 The copies, which no model sees: ${runs.map((run) => `${nameOf(run)} ${run.scores.filter((one) => copies.has(one.answered.caseId) && isRight(one)).length} of ${copies.size}`).join(", ")} right.
 
